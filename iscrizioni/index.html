@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orta Lake Challenge – Iscrizioni / Entries</title>
+<meta name="claude:search" content="Modulo d'iscrizione multilingue a una regata di canottaggio: un referente iscrive singoli, otto, gare giovanili e PR3ii, con categoria calcolata dall'età, quota da pagare e dichiarazioni finali. Pagina chiara a schede, con selettore di lingua in sette lingue. Modulo di registrazione, entry form.">
+<style>
+  :root { --blu:#1f8a5e; --blu2:#178052; --acqua:#e9f6ef; --rosso:#b3261e; --verde:#1d7a46; --grigio:#5b6670; --bordo:#d5dde3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#1b2530; background:#f3f6f4; }
+  header { background:#fff; color:#111; padding: 14px 16px 12px; border-bottom: 6px solid var(--blu); }
+  .head { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .head img { height: 78px; width:auto; display:block; }
+  .head .tit { flex:1; min-width: 160px; }
+  header h1 { margin:0; font-size: 1.7rem; letter-spacing:.01em; color:#111; font-weight: 800; }
+  header p { margin: 0; color: var(--blu); font-weight:700; text-transform: none; font-size:1.05rem; }
+  #langs { display:flex; flex-wrap:wrap; gap:6px; margin-top: 10px; }
+  #langs button { background:#fff; color:#111; border:1px solid #c9d3cd; border-radius: 20px; padding: 4px 10px; font-size:.85rem; cursor:pointer; }
+  #langs button.on { background: var(--blu); color:#fff; border-color: var(--blu); font-weight:600; }
+  main { padding: 12px 12px 60px; }
+  .card { background:#fff; border:1px solid var(--bordo); border-radius: 12px; padding: 16px; margin: 14px 0; }
+  h2 { font-size:1.15rem; margin: 0 0 6px; color: var(--blu); }
+  h3 { font-size:1rem; margin:0; color: var(--blu); }
+  .banner { background: var(--acqua); border-left: 4px solid var(--blu2); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size:.95rem; }
+  .banner.warn { background:#fff6e0; border-color:#d89b00; }
+  .banner.ok { background:#e6f5ec; border-color: var(--verde); }
+  .muted, small { color: var(--grigio); font-size: .85rem; display:block; }
+  .f { display:block; margin: 8px 0; }
+  .lab { display:block; font-size:.85rem; font-weight:600; margin-bottom:3px; color:#33414e; }
+  input[type=text], input[type=email], input[type=tel], input[type=number], input[type=date], input:not([type]), input[list], select {
+    width:100%; padding: 9px 10px; border:1px solid var(--bordo); border-radius:8px; font: inherit; background:#fff; }
+  input:focus, select:focus { outline: 2px solid var(--blu2); outline-offset: 0; }
+  .bad input, .bad select, .bad .seg { border-color: var(--rosso); box-shadow: 0 0 0 1px var(--rosso); }
+  .msg { color: var(--rosso); font-style: normal; font-size:.82rem; display:block; min-height: 0; }
+  .msg.big { font-size: 1rem; font-weight:600; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; border-radius:8px; }
+  .seg button { flex:1; min-width: 110px; padding: 8px 10px; border:1px solid var(--bordo); background:#fff; border-radius:8px; cursor:pointer; font: inherit; }
+  .seg button.on { background: var(--blu); color:#fff; border-color: var(--blu); }
+  .chk { display:flex; gap:8px; align-items:flex-start; margin: 6px 0; font-size:.95rem; cursor:pointer; }
+  .chk input { margin-top: 4px; width:18px; height:18px; flex: none; }
+  .decl { line-height:1.35; }
+  .club { margin: 4px 0 6px; }
+  .ath { border-top: 1px dashed var(--bordo); padding-top: 10px; margin-top: 10px; }
+  .ath:first-of-type { border-top: none; }
+  .ath-t { font-weight:700; color: var(--blu2); }
+  .cat { background: var(--acqua); border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size:.92rem; }
+  .entry-h { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
+  .lnk { background:none; border:none; color: var(--blu2); text-decoration: underline; cursor:pointer; padding: 6px 0; font: inherit; font-size:.9rem; }
+  #add { display:flex; flex-wrap:wrap; gap:8px; }
+  .add { flex: 1 1 180px; padding: 12px; border: 2px dashed var(--blu); color: var(--blu); background:#fff; border-radius:10px; font-weight:600; cursor:pointer; font: inherit; }
+  .add:hover { background: var(--acqua); }
+  table.sum { width:100%; border-collapse: collapse; }
+  table.sum td { padding: 7px 4px; border-bottom: 1px solid var(--bordo); vertical-align: top; }
+  table.sum small { display:inline; }
+  table.sum .r { text-align:right; white-space:nowrap; }
+  table.sum tr.tot td { font-weight:700; border-bottom:none; font-size:1.05rem; }
+  .paybox { background:#f7fafc; border:1px solid var(--bordo); border-radius:10px; padding: 10px 12px; margin-top: 10px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.9rem; word-break: break-all; }
+  #submit { width:100%; padding: 14px; font-size: 1.05rem; font-weight:700; background: var(--blu); color:#fff; border:none; border-radius:10px; cursor:pointer; margin-top: 8px; }
+  #submit:disabled { opacity:.6; }
+  pre { background:#f1f4f6; padding:10px; border-radius:8px; overflow:auto; font-size:.75rem; max-height: 420px; }
+  a { color: var(--blu2); }
+  .auto { position: relative; }
+  .sugg { position:absolute; left:0; right:0; top:100%; z-index: 20; background:#fff; border:1px solid var(--bordo); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); margin-top: 2px; max-height: 300px; overflow-y:auto; }
+  .sugg .opt { padding: 10px 12px; cursor:pointer; border-bottom: 1px solid #eef2ef; }
+  .sugg .opt:last-child { border-bottom: none; }
+  .sugg .opt:hover, .sugg .opt.on { background: var(--acqua); }
+  .sugg .meta { color: var(--grigio); font-size: .88rem; }
+  .sep { border:none; border-top: 1px solid var(--bordo); margin: 14px 0 6px; }
+  .rentbox small { margin-left: 26px; }
+  #receipts-done ul { margin: 6px 0 4px; padding-left: 20px; }
+  #receipts-done { margin-top: 10px; }
+  .ficbox { background: var(--acqua); border-radius: 10px; padding: 10px 12px; margin: 8px 0 4px; }
+  .notice { background:#f7fafc; border-left: 3px solid var(--bordo); padding: 8px 10px; margin: 10px 0; font-size:.9rem; color:#33414e; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="head">
+    <img src="logo-olc.png" alt="Orta Lake Challenge">
+    <div class="tit"><h1 id="t-title">2027</h1><p id="t-sub">Iscrizioni</p></div>
+  </div>
+  <div id="langs"></div>
+</div></header>
+<main class="wrap">
+  <div id="banners"></div>
+  <section class="card">
+    <p id="intro"></p>
+    <small id="official"></small>
+    <p><a id="docs" target="_blank" rel="noopener"></a></p>
+  </section>
+  <section class="card">
+    <h2 id="h-ref"></h2><small id="ref-hint"></small>
+    <div id="ref"></div>
+  </section>
+  <section class="card">
+    <h2 id="h-entries"></h2>
+    <div id="add"></div>
+  </section>
+  <div id="entries"></div>
+  <section class="card">
+    <h2 id="h-sum"></h2>
+    <div id="summary"></div>
+    <div id="pay"></div>
+    <div id="receipts-done"></div>
+    <label class="f"><span class="lab" id="l-receipt"></span><input type="file" id="receipt" accept="application/pdf,image/*" multiple></label>
+    <small id="s-receipt"></small>
+  </section>
+  <section class="card">
+    <h2 id="h-decl"></h2>
+    <div id="decl"></div>
+    <button type="button" id="submit"></button>
+    <div id="result"></div>
+  </section>
+</main>
+<script src="i18n.js"></script>
+<script src="config.js" onerror="void 0"></script>
+<script src="app.js"></script>
+</body>
+</html>
