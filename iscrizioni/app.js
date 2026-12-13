@@ -403,11 +403,16 @@
     }
     var p = CFG.pagamento, code = EDIT ? EDIT.codice : "OLC" + String(CFG.edizione).slice(2) + "-…";
     $("#pay").innerHTML = "";
-    $("#pay").appendChild(el("div", { class: "paybox" }, [
-      el("b", { text: T("pay_title") }),
-      el("div", { text: T("beneficiary") + ": " + p.beneficiario }), el("div", { class: "mono", text: "IBAN " + p.iban + " · SWIFT " + p.swift }),
-      el("div", { text: T("reason") + ": " + code + " " + (S.ref.cognome || "") }),
-      el("small", { text: T("pay_note") })]));
+    var causale = code + " " + (S.ref.cognome || "");
+    var box = [el("b", { text: T("pay_title") }),
+      el("div", { class: "paysub", text: T("pay_bank") }),
+      el("div", { text: T("beneficiary") + ": " + p.beneficiario }), el("div", { class: "mono", text: "IBAN " + p.iban }), el("div", { class: "mono", text: "SWIFT " + p.swift }),
+      el("div", { text: T("reason") + ": " + causale })];
+    if (p.satispay) box.push(el("div", { class: "paysub", text: T("pay_satispay") }),
+      el("a", { class: "satispay", href: p.satispay, target: "_blank", rel: "noopener", text: T("satispay_btn") }),
+      el("small", { text: T("satispay_note", { c: causale }) }));
+    box.push(el("small", { class: "paynote", text: T("pay_note") }));
+    $("#pay").appendChild(el("div", { class: "paybox" }, box));
     renderDecl();
   }
   function renderDecl() {
