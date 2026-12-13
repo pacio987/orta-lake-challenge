@@ -1,4 +1,4 @@
-/* Master della Federazione (FIC) dell'Orta Lake Challenge: stesse regole di genera_master_fic.py (senza risultati).
+/* Master della Federazione (FIC) dell'Orta Lake Challenge: stesse regole di genera_master_fic.py, risultati compresi.
    Usato dal portale di controllo (nel browser) e dalle prove (in Node). */
 (function (root) {
   var REGATA = { "1x": "ISC", "1000": "MDV-G", "8": "OL8C", "pr3": "PR3" };
@@ -16,8 +16,11 @@
     return /^\d+$/.test(t) ? ("000000" + t).slice(-6) : t;
   }
 
-  /** atleti: righe della scheda Atleti; codgara: [[regata, barca, categoria, sesso, cod]]; ecodici: {norm(nome): "E00123"}; emax: ultimo E usato */
-  function costruisci(atleti, codgara, ecodici, emax) {
+  /** Tempo in ms → intero mmssdd (minuti, secondi, centesimi), come nel master FIC */
+  function mmssdd(ms) { ms = Math.round(Number(ms)); var m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor((ms % 1000) / 10); return m * 10000 + s * 100 + c; }
+  /** atleti: righe della scheda Atleti; codgara: [[regata, barca, categoria, sesso, cod]]; ecodici: {norm(nome): "E00123"}; emax: ultimo E usato;
+      risultati (facoltativo): { gara: [{p, tempo_ms, stato}] } in ordine di arrivo (a parità di tempo vale quest'ordine) */
+  function costruisci(atleti, codgara, ecodici, emax, risultati) {
     var avvisi = [], cg = {}, righe = [], usati = emax || 0;
     (codgara || []).forEach(function (r) { cg[r.slice(0, 4).join("|")] = Number(r[4]); });
     atleti.filter(function (r) { return r.stato !== "annullata"; }).forEach(function (r) {
@@ -65,12 +68,37 @@
     var sing = {};
     righe.forEach(function (r) { if (r.gara === "1x" || r.gara === "1000") (sing[r.gara + "|" + r["Cod Equipaggio"]] = sing[r.gara + "|" + r["Cod Equipaggio"]] || []).push(r.Atleta); });
     Object.keys(sing).forEach(function (k) { if (sing[k].length > 1) sing[k].forEach(function (n) { avvisi.push("pettorale doppio " + k.replace("|", " ") + ": " + n); }); });
+    if (risultati) {
+      var pos = {}, tempo = {};
+      Object.keys(risultati).forEach(function (g) {
+        var info = {}; righe.forEach(function (r) { if (r.gara === g && !info[r["Cod Equipaggio"]]) info[r["Cod Equipaggio"]] = r.Categoria + "|" + r["Sesso (M/F/O)"]; });
+        var lista = risultati[g] || [], arr = [];
+        lista.forEach(function (x, i) {
+          var p = parseInt(x.p, 10), st = String(x.stato || "").toUpperCase();
+          if (st) pos[g + "|" + p] = st;
+          else if (x.tempo_ms != null && x.tempo_ms !== "") arr.push({ p: p, tt: mmssdd(x.tempo_ms), oo: i });
+        });
+        var gruppi = {};
+        arr.forEach(function (x) { var k = g === "1000" ? (info[x.p] || "") : "tutti"; (gruppi[k] = gruppi[k] || []).push(x); });
+        Object.keys(gruppi).forEach(function (k) {
+          gruppi[k].sort(function (a, b) { return a.tt - b.tt || a.oo - b.oo; }).forEach(function (x, i) {
+            pos[g + "|" + x.p] = ("00" + (i + 1)).slice(-3); tempo[g + "|" + x.p] = x.tt;
+          });
+        });
+      });
+      var dns = {};
+      righe.forEach(function (r) {
+        var k = r.gara + "|" + r["Cod Equipaggio"];
+        if (!(k in pos)) { r.Risultato = "DNS"; if (!dns[k]) { dns[k] = 1; avvisi.push("senza risultato, segnato DNS: pett. " + r["Cod Equipaggio"] + " (" + r.gara + ") " + r.Atleta); } }
+        else { r.Risultato = pos[k]; r["Tempo (mmssdd)"] = k in tempo ? tempo[k] : null; }
+      });
+    }
     return { colonne: COLONNE, righe: righe.map(function (r) { return COLONNE.map(function (c) { return r[c] === "" ? null : r[c]; }); }), avvisi: avvisi };
   }
   function nomeFoglio(inizio, fine) {   // es. OLC_271008-10
     var a = String(inizio).slice(0, 10).split("-"), b = String(fine).slice(0, 10).split("-");
     return "OLC_" + a[0].slice(2) + a[1] + a[2] + "-" + b[2];
   }
-  var API = { costruisci: costruisci, nomeFoglio: nomeFoglio, norm: norm, pad6: pad6, COLONNE: COLONNE };
+  var API = { costruisci: costruisci, nomeFoglio: nomeFoglio, norm: norm, pad6: pad6, mmssdd: mmssdd, COLONNE: COLONNE };
   if (typeof module !== "undefined" && module.exports) module.exports = API; else root.OLCMaster = API;
 })(this);

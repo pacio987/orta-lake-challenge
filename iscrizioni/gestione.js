@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var API = window.OLC_API || "";
-  var KEY = null, D = null, VISTA = "cruscotto", APERTE = {}, FILTRO = { testo: "", tipo: "tutte", gara: "" }, GARA_P = "1x", PETT_MOD = {};
+  var KEY = null, D = null, VISTA = "cruscotto", APERTE = {}, FILTRO = { testo: "", tipo: "tutte", gara: "" }, GARA_P = "1x", PETT_MOD = {}, BLOC_MOD = {};
 
   var GARE = { "1x": "Singoli 6000 m", "8": "Otto 6000 m", "1000": "Giovanili 1000 m", "pr3": "PR3ii 1000 m" };
   var ORDINE_GARE = ["1x", "8", "1000", "pr3"];
@@ -98,8 +98,9 @@
   function mostra(v) {
     VISTA = v;
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === v); });
-    ["cruscotto", "iscrizioni", "pettorali", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
-    ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pettorali: vPettorali, esporta: vEsporta })[v]();
+    ["cruscotto", "iscrizioni", "pettorali", "risultati", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
+    if (v !== "risultati" && window.OLCRisultati) OLCRisultati.ferma();
+    ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pettorali: vPettorali, risultati: function () { OLCRisultati.vista($("#v-risultati")); }, esporta: vEsporta })[v]();
   }
 
   // ---------- cruscotto ----------
@@ -288,9 +289,10 @@
   function vPettorali() {
     var box = $("#v-pettorali"); box.innerHTML = "";
     var f = el("div", { class: "filtri" });
-    ORDINE_GARE.forEach(function (g) { f.appendChild(el("button", { class: "chip" + (GARA_P === g ? " on" : ""), text: GARE[g], onclick: function () { if (Object.keys(PETT_MOD).length && !confirm("Ci sono pettorali non salvati. Cambiare gara e perderli?")) return; PETT_MOD = {}; GARA_P = g; vPettorali(); } })); });
+    ORDINE_GARE.forEach(function (g) { f.appendChild(el("button", { class: "chip" + (GARA_P === g ? " on" : ""), text: GARE[g], onclick: function () { if ((Object.keys(PETT_MOD).length || Object.keys(BLOC_MOD).length) && !confirm("Ci sono pettorali non salvati. Cambiare gara e perderli?")) return; PETT_MOD = {}; BLOC_MOD = {}; GARA_P = g; vPettorali(); } })); });
     box.appendChild(f);
     var bb = barche().filter(function (b) { return b.gara === GARA_P && b.stato !== "annullata"; });
+    bb.forEach(function (b) { b.blocco = b.atleti[0].blocco || ""; });
     var prec = D.precedenti || {};
     function precedente(b) { if (b.gara !== "1x") return null; var a = b.atleti[0]; return prec[OLCMaster.norm(a.cognome + " " + a.nome)] || null; }
     bb.sort(function (a, b) {
@@ -309,16 +311,18 @@
         disegna();
       } })]));
     var tab = el("table"), corpo = el("tbody");
-    tab.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Pett." }), el("th", { text: GARA_P === "8" || GARA_P === "pr3" ? "Equipaggio" : "Atleta" }), el("th", { text: "Società" }), el("th", { text: "Categoria" }), GARA_P === "1x" ? el("th", { class: "nasc-mob", text: "Anno prec." }) : null])]));
+    tab.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Pett." }), GARA_P === "8" ? el("th", { text: "Blocco" }) : null, el("th", { text: GARA_P === "8" || GARA_P === "pr3" ? "Equipaggio" : "Atleta" }), el("th", { text: "Società" }), el("th", { text: "Categoria" }), GARA_P === "1x" ? el("th", { class: "nasc-mob", text: "Anno prec." }) : null])]));
+    if (GARA_P === "8") card.appendChild(el("p", { class: "lab", text: "Blocco: l'orario di partenza previsto per l'equipaggio (per esempio 10:00), che il cronometro usa per raggrupparli. Facoltativo." }));
     tab.appendChild(corpo); card.appendChild(tab);
     var area = el("div");
     var salva = el("button", { text: "Salva pettorali", onclick: function () {
-      var lista = Object.keys(PETT_MOD).map(function (id) { return { barca_id: id, pettorale: PETT_MOD[id] }; });
+      var ids = {}; Object.keys(PETT_MOD).concat(Object.keys(BLOC_MOD)).forEach(function (id) { ids[id] = 1; });
+      var lista = Object.keys(ids).map(function (id) { var o = { barca_id: id }; if (PETT_MOD.hasOwnProperty(id)) o.pettorale = PETT_MOD[id]; if (BLOC_MOD.hasOwnProperty(id)) o.blocco = BLOC_MOD[id]; return o; });
       if (!lista.length) { msg(area, "Nessuna modifica da salvare.", "att"); return; }
       salva.disabled = true;
       op("pettorali", { pettorali: lista }).then(function () {
-        lista.forEach(function (p) { D.atleti.forEach(function (a) { if (a.barca_id === p.barca_id) a.pettorale = p.pettorale; }); });
-        PETT_MOD = {}; salva.disabled = false; msg(area, "Pettorali salvati (" + lista.length + " barche)."); disegna();
+        lista.forEach(function (p) { D.atleti.forEach(function (a) { if (a.barca_id === p.barca_id) { if (p.hasOwnProperty("pettorale")) a.pettorale = p.pettorale; if (p.hasOwnProperty("blocco")) a.blocco = p.blocco; } }); });
+        PETT_MOD = {}; BLOC_MOD = {}; salva.disabled = false; msg(area, "Pettorali salvati (" + lista.length + " barche)."); disegna();
       }).catch(function (e) { salva.disabled = false; msg(area, e.message, "err"); });
     } });
     card.appendChild(el("div", { class: "azioni" }, [salva])); card.appendChild(area);
@@ -334,14 +338,20 @@
         var inp = el("input", { type: "number", min: "1", value: v === "" || v == null ? "" : v });
         inp.addEventListener("change", function () { PETT_MOD[b.id] = this.value === "" ? "" : parseInt(this.value, 10); disegna(); });
         var soc = {}; b.atleti.forEach(function (a) { soc[a.societa] = 1; });
-        corpo.appendChild(el("tr", { class: v !== "" && v != null && cont[v] > 1 ? "doppio" : "" }, [el("td", { class: "pett" }, [inp]),
+        var bl = null;
+        if (GARA_P === "8") {
+          bl = el("input", { type: "text", inputmode: "numeric", placeholder: "hh:mm", style: "width:70px", value: BLOC_MOD.hasOwnProperty(b.id) ? BLOC_MOD[b.id] : b.blocco });
+          bl.addEventListener("change", function () { var x = this.value.trim().replace(".", ":"); if (x && !/^\d{1,2}:\d{2}$/.test(x)) { alert("Scrivi l'orario come 10:00"); this.value = b.blocco; return; } if (/^\d:/.test(x)) x = "0" + x; BLOC_MOD[b.id] = x; disegna(); });
+        }
+        corpo.appendChild(el("tr", { class: v !== "" && v != null && cont[v] > 1 ? "doppio" : "" }, [el("td", { class: "pett" }, [inp]), GARA_P === "8" ? el("td", {}, [bl]) : null,
           el("td", {}, [el("b", { text: nomeBarca(b) }), el("div", { class: "lab", text: b.codice })]),
           el("td", { text: Object.keys(soc).join(", ") }),
           el("td", { text: catLabel(b.categoria) + (b.gara === "8" && SESSO8[b.sesso] ? " " + SESSO8[b.sesso] : "") }),
           GARA_P === "1x" ? el("td", { class: "nasc-mob", text: p ? p.pos + "° (" + p.tempo + ")" : "" }) : null]));
       });
       var doppi = Object.keys(cont).filter(function (k) { return cont[k] > 1; });
-      salva.textContent = "Salva pettorali" + (Object.keys(PETT_MOD).length ? " (" + Object.keys(PETT_MOD).length + " modificati)" : "");
+      var nm = {}; Object.keys(PETT_MOD).concat(Object.keys(BLOC_MOD)).forEach(function (id) { nm[id] = 1; });
+      salva.textContent = (GARA_P === "8" ? "Salva pettorali e blocchi" : "Salva pettorali") + (Object.keys(nm).length ? " (" + Object.keys(nm).length + " modificati)" : "");
       var vecchio = card.querySelector(".doppi"); if (vecchio) vecchio.remove();
       if (doppi.length) card.insertBefore(el("div", { class: "msg err doppi", text: "Pettorali usati più volte (anche in gare diverse): " + doppi.join(", ") }), tab);
     }
@@ -354,17 +364,20 @@
     var imp = D.impostazioni;
     // master FIC
     var c1 = el("div", { class: "card" }, [el("h2", { text: "Master per la Federazione (.xls)" }),
-      el("p", { class: "lab", text: "Il file con gli iscritti nel formato della FIC (foglio " + OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine) + "). Servono i pettorali. I risultati si aggiungono dopo la gara con lo script genera_master_fic.py." })]);
-    var av = el("div");
+      el("p", { class: "lab", text: "Il file nel formato della FIC (foglio " + OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine) + "). Servono i pettorali. Prima della gara contiene solo gli iscritti; con i risultati compila anche posizione e tempo (chi non ha un risultato è segnato DNS)." })]);
+    var av = el("div"), conRis = el("input", { type: "checkbox" });
+    conRis.checked = true;
+    c1.appendChild(el("label", { style: "display:block;margin:6px 0" }, [conRis, " con i risultati, se ci sono"]));
     c1.appendChild(el("button", { text: "Scarica il master FIC", onclick: function () {
       av.innerHTML = "";
-      caricaXLSX().then(function (XLSX) {
-        var m = OLCMaster.costruisci(D.atleti, D.codgara, D.ecodici, D.emax);
+      var ris = null;
+      (conRis.checked ? OLCRisultati.perMaster() : Promise.resolve(null)).then(function (r) { ris = r; return caricaXLSX(); }).then(function (XLSX) {
+        var m = OLCMaster.costruisci(D.atleti, D.codgara, D.ecodici, D.emax, ris);
         var ws = XLSX.utils.aoa_to_sheet([m.colonne].concat(m.righe)), wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine));
         var g = String(imp.data_gara).slice(0, 10).split("-");
         XLSX.writeFile(wb, "Regata_" + g[0].slice(2) + g[1] + g[2] + "_OrtaLakeChallenge.xls", { bookType: "xls" });
-        av.appendChild(el("div", { class: "msg ok", text: "Scritte " + m.righe.length + " righe." }));
+        av.appendChild(el("div", { class: "msg ok", text: "Scritte " + m.righe.length + " righe" + (ris ? ", con i risultati." : " (senza risultati).") }));
         if (m.avvisi.length) av.appendChild(el("div", { class: "msg att avvisi" }, [el("b", { text: "Da controllare (" + m.avvisi.length + "):" }), el("ul", {}, m.avvisi.map(function (a) { return el("li", { text: a }); }))]));
       }).catch(function (e) { av.appendChild(el("div", { class: "msg err", text: "Non riesco a creare il file: " + e.message })); });
     } }));
@@ -464,6 +477,10 @@
     scarica("iscrizioni_" + D.impostazioni.edizione + ".csv", csv([k.concat(["residuo", "ricevute"])].concat(D.iscrizioni.map(function (i) { return k.map(function (x) { return i[x]; }).concat([residuo(i), i.ricevute.map(function (r) { return r.url; }).join(" ")]); }))));
   }
 
+  // funzioni condivise con la scheda Risultati (risultati-portale.js)
+  if (window.OLCRisultati) OLCRisultati.init({ API: API, op: op, el: el, msg: msg, scarica: scarica, csv: csv, pagina: pagina, esc: esc, catLabel: catLabel,
+    D: function () { return D; }, vista: function () { return VISTA; } });
+
   // ---------- avvio ----------
   document.addEventListener("DOMContentLoaded", function () {
     if (!API) { $("#login-msg").appendChild(el("div", { class: "msg err", text: "Manca l'indirizzo dello script (config.js)." })); return; }
@@ -472,7 +489,7 @@
     $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#entra").click(); });
     $("#esci").addEventListener("click", esci);
     $("#aggiorna").addEventListener("click", function () { ricarica().catch(function (e) { alert(e.message); }); });
-    window.addEventListener("beforeunload", function (e) { if (Object.keys(PETT_MOD).length) { e.preventDefault(); e.returnValue = ""; } });
+    window.addEventListener("beforeunload", function (e) { if (Object.keys(PETT_MOD).length || Object.keys(BLOC_MOD).length) { e.preventDefault(); e.returnValue = ""; } });
     var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {}
     if (k) { $("#login").hidden = true; entra(k); }
   });

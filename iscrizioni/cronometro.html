@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Cronometro Otto – Orta Lake Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{
+  --bg:#eef2f4; --surface:#ffffff; --surface2:#e3eaee; --line:#ccd7de;
+  --fg:#12232e; --muted:#566b78;
+  --go:#117a45; --go-fg:#ffffff; --stop:#c0322b; --stop-fg:#ffffff;
+  --accent:#0b5e8a; --warn:#9a6200; --warn-bg:#fbefd2;
+  --display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0d1a22; --surface:#15262f; --surface2:#1d3340; --line:#2b4553;
+  --fg:#e6eff3; --muted:#94aab6;
+  --go:#2fb26b; --go-fg:#04170d; --stop:#ec5d54; --stop-fg:#1e0503;
+  --accent:#58b4e6; --warn:#f0c264; --warn-bg:#352a0f; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.4;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(48px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:760px;margin-inline:auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+h1{font:700 1.7rem/1.1 var(--display);letter-spacing:.01em;margin:0}
+h2{font:600 .95rem/1 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0}
+.mode{font-size:.85rem;color:var(--muted)}
+.mode b{color:var(--fg);font-weight:600}
+.stato{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--muted)}
+.stato .ok{color:var(--go)} .stato .ko{color:var(--stop);font-weight:600} .stato .att{color:var(--warn);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.entry{display:flex;flex-direction:column;gap:6px}
+label{font:600 .85rem var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+#pett{font:600 3.2rem/1 var(--display);width:100%;padding:10px 14px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+#pett:focus-visible{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+#info{min-height:3.1em;display:flex;flex-direction:column;gap:2px}
+#info .nome{font:600 1.35rem/1.15 var(--display);display:block}
+#info .det{color:var(--muted);font-size:.9rem;display:block}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{font:700 2rem/1 var(--display);letter-spacing:.05em;padding:22px 8px;border-radius:10px;border:0;cursor:pointer;min-height:84px;touch-action:manipulation}
+.big:active{transform:translateY(1px)}
+#go{background:var(--go);color:var(--go-fg)} #stop{background:var(--stop);color:var(--stop-fg)}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+.msg{font-size:.95rem;min-height:1.4em} .msg.ok{color:var(--go)} .msg.ko{color:var(--stop)}
+section{display:flex;flex-direction:column;gap:10px}
+.sechead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.vuoto{color:var(--muted);font-size:.95rem;padding:12px 2px}
+.run{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.num{font:700 1.7rem/1 var(--display);min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}
+.nm{min-width:0} .nm b{display:block;font-weight:600;overflow-wrap:anywhere} .nm span{color:var(--muted);font-size:.85rem}
+.tm{font:600 1.7rem/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.run .tm{color:var(--go)}
+.mini{font:500 .8rem var(--body);padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;min-height:34px}
+.mini.arm{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:500 .85rem var(--body);padding:6px 12px;border:0;background:var(--surface);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th{font:600 .75rem var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.t{font:600 1.15rem var(--display)} td.r{text-align:right}
+.flag{color:var(--warn);font-size:.8rem}
+.count{color:var(--muted);font-size:.9rem}
+.attesa{display:flex;flex-wrap:wrap;gap:6px}
+.attesa span{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-variant-numeric:tabular-nums}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools .mini{min-height:40px;padding-inline:14px}
+#login{max-width:420px;margin:30px auto}
+#login input,#login select{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);margin:6px 0 12px}
+#login button{font:600 1.1rem var(--display);width:100%;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+[hidden]{display:none!important}
+@media (max-width:460px){.run{grid-template-columns:auto 1fr auto}.run .act{grid-column:1/-1;justify-self:end}#pett{font-size:2.8rem}}
+</style>
+</head>
+<body>
+<form class="panel" id="login" hidden>
+  <h1>Cronometro Otto</h1>
+  <p class="hint">Orta Lake Challenge – cronometro ufficiale degli Otto. I tempi vengono salvati nel Foglio delle iscrizioni.</p>
+  <label for="lpw">Password del cronometro</label>
+  <input type="password" id="lpw" name="password" autocomplete="current-password" required>
+  <label for="ldev">Questo dispositivo è</label>
+  <select id="ldev"><option>Partenza</option><option>Arrivo</option><option>Partenza e arrivo</option><option>Riserva</option></select>
+  <button type="submit">Entra</button>
+  <div class="msg ko" id="lmsg"></div>
+</form>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>Cronometro Otto</h1>
+    <div class="mode" id="mode"></div>
+  </header>
+  <div class="stato" id="stato"></div>
+
+  <div class="panel">
+    <div class="entry">
+      <label for="pett">Numero di pettorale</label>
+      <input id="pett" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="es. 23">
+      <div id="info" aria-live="polite"></div>
+    </div>
+    <div class="btns">
+      <button class="big" id="go" type="button">START</button>
+      <button class="big" id="stop" type="button">STOP</button>
+    </div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <p class="hint">Invio fa l'azione giusta da solo: START se l'equipaggio non è partito, STOP se è in acqua. Più pettorali insieme: 5 6 7.</p>
+  </div>
+
+  <section>
+    <div class="sechead"><h2>In gara</h2><span class="count" id="cRun"></span></div>
+    <div id="running"></div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>Da partire</h2><span class="count" id="cWait"></span></div>
+    <div id="waiting"></div>
+  </section>
+
+  <section>
+    <div class="sechead">
+      <h2>Arrivati</h2>
+      <div class="seg" role="group" aria-label="Ordine">
+        <button type="button" id="ordT" aria-pressed="true">Per tempo</button>
+        <button type="button" id="ordA" aria-pressed="false">Per arrivo</button>
+      </div>
+    </div>
+    <div id="done"></div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>Sicurezza</h2></div>
+    <div class="tools">
+      <button class="mini" id="backup" type="button">Scarica copia dei tempi (CSV)</button>
+      <button class="mini" id="esci" type="button">Esci</button>
+    </div>
+    <p class="hint">Ogni tempo è salvato subito su questo dispositivo e inviato al Foglio; se manca la rete resta in coda e parte appena torna. Le correzioni (penalità, DNS, DNF, tempi a mano) si fanno dal portale di gestione.</p>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+"use strict";
+const API = window.OLC_API || "";
+const CAT = { S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitari", VT: "Master" };
+const SX = { M: "maschile", F: "femminile", O: "misto" };
+const LK = "olc_crono", LD = "olc_crono_disp", LQ = "olc_crono_coda", LE = "olc_crono_eventi", LC = "olc_crono_equipaggi";
+let KEY = null, DISP = "Partenza", CREWS = [], BY = {}, EVS = [], CODA = [], S = {}, E = {}, order = "t";
+let OFF = 0, RTT = null, CORR = 0, ULTIMO_OK = 0, ULTIMO_KO = 0, INVIO = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+function uid() { return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 16); }
+function adesso() { return Date.now() + CORR; }
+function fmt(ms) { if (ms == null || isNaN(ms)) return "—"; ms = Math.max(0, ms); const t = Math.floor(ms / 100), d = t % 10, s = Math.floor(t / 10) % 60, m = Math.floor(t / 600); return m + ":" + String(s).padStart(2, "0") + "." + d; }
+function hms(ms) { return new Date(ms).toLocaleTimeString("it-IT", { hour12: false }); }
+function cat(c) { return CAT[c] || c || ""; }
+
+/* ---- server ---- */
+function post(o) { return fetch(API, { method: "POST", body: JSON.stringify(o) }).then(r => r.json()); }
+async function misuraOrologio() {
+  let best = null;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const t0 = Date.now(), r = await fetch(API + "?azione=ora&n=" + i + "_" + t0).then(x => x.json()), t1 = Date.now();
+      const rtt = t1 - t0, off = r.t - (t0 + t1) / 2;
+      if (!best || rtt < best.rtt) best = { rtt, off };
+    } catch (e) {}
+  }
+  if (best) { OFF = Math.round(best.off); RTT = best.rtt; CORR = Math.abs(OFF) > 1000 + RTT / 2 ? OFF : 0; }
+  statoBar();
+}
+async function sincronizza() {
+  if (INVIO) return; INVIO = true;
+  try {
+    if (CODA.length) {
+      const lotto = CODA.slice(0, 50);
+      const r = await post({ azione: "crono", chiave: KEY, op: "eventi", dispositivo: DISP, eventi: lotto });
+      if (!r.ok) throw new Error(r.errore || "errore");
+      const ok = new Set(r.ricevuti); CODA = CODA.filter(e => !ok.has(e.id)); ls.set(LQ, CODA);
+    }
+    const st = await post({ azione: "crono", chiave: KEY, op: "stato" });
+    if (!st.ok) { if (/Password/.test(st.errore || "")) { esci(true); return; } throw new Error(st.errore); }
+    CREWS = st.equipaggi; BY = {}; CREWS.forEach(c => BY[c.p] = c); ls.set(LC, CREWS);
+    EVS = st.eventi; ls.set(LE, EVS);
+    ULTIMO_OK = Date.now();
+    calcola(); render();
+  } catch (e) { ULTIMO_KO = Date.now(); /* senza rete: si riprova */ }
+  finally { INVIO = false; statoBar(); }
+}
+function calcola() {
+  const tutti = new Map(); EVS.forEach(e => tutti.set(e.id, e)); CODA.forEach(e => tutti.set(e.id, e));
+  S = {}; E = {};
+  [...tutti.values()].sort((a, b) => a.t - b.t).forEach(e => {
+    if (e.tipo === "s") S[e.p] = e.t; else if (e.tipo === "e") E[e.p] = e.t;
+    else if (e.tipo === "xs") delete S[e.p]; else if (e.tipo === "xe") delete E[e.p];
+  });
+}
+function evento(tipo, p, t) {
+  CODA.push({ id: uid(), tipo, p: +p, t: t || adesso(), d: DISP, off: OFF }); ls.set(LQ, CODA);
+  calcola(); render(); setTimeout(sincronizza, 50);
+}
+
+/* ---- barra di stato ---- */
+function statoBar() {
+  const b = $("stato"); if (!b) return;
+  const online = ULTIMO_OK > ULTIMO_KO && Date.now() - ULTIMO_OK < 15000;
+  let oro;
+  if (RTT == null) oro = '<span class="att">orologio non ancora controllato</span>';
+  else if (CORR) oro = '<span class="att">l\'orologio del telefono è ' + (OFF < 0 ? "avanti" : "indietro") + ' di ' + (Math.abs(OFF) / 1000).toFixed(1).replace(".", ",") + ' s: corretto automaticamente (±' + (RTT / 2000).toFixed(1).replace(".", ",") + ' s). Meglio attivare data e ora automatiche.</span>';
+  else oro = '<span class="ok">orologio ok</span> (scarto ' + (Math.abs(OFF) / 1000).toFixed(1).replace(".", ",") + ' s)';
+  b.innerHTML = '<span class="' + (online ? "ok" : "ko") + '">' + (online ? "● collegato al Foglio" : "● non collegato") + '</span>' +
+    (CODA.length ? '<span class="att">' + CODA.length + (CODA.length === 1 ? " tempo in attesa di invio" : " tempi in attesa di invio") + '</span>' : '<span>tutti i tempi inviati</span>') + oro;
+  $("mode").innerHTML = "<b>" + esc(DISP) + "</b> · " + CREWS.length + " equipaggi";
+}
+
+/* ---- pettorali ---- */
+function parse() { return $("pett").value.split(/[\s,;+\-\/]+/).filter(Boolean).map(x => parseInt(x, 10)).filter(n => !isNaN(n)); }
+function flash(t, ok) { const m = $("msg"); m.textContent = t; m.className = "msg " + (ok ? "ok" : "ko"); clearTimeout(flash.t); flash.t = setTimeout(() => { m.textContent = ""; m.className = "msg"; }, 6000); }
+function showInfo() {
+  const ps = parse(), el = $("info");
+  if (!ps.length) { el.innerHTML = '<span class="det">Scrivi il pettorale, poi premi START alla partenza o STOP all\'arrivo.</span>'; return; }
+  el.innerHTML = ps.map(p => {
+    const c = BY[p];
+    if (!c) return '<span class="nome" style="color:var(--stop)">' + p + ': pettorale non esistente</span>';
+    const st = E[p] != null ? "arrivato " + (S[p] != null ? fmt(E[p] - S[p]) : "(manca lo start)") : S[p] != null ? "in gara dalle " + hms(S[p]) : "non ancora partito";
+    return '<span class="nome">' + p + ' · ' + esc(c.n) + '</span><span class="det">' + esc(cat(c.c)) + ' ' + (SX[c.g] || "") + (c.o ? ' · blocco ' + esc(c.o) : '') + ' · ' + st + '</span>';
+  }).join("");
+}
+function doStart() {
+  const ps = parse(); if (!ps.length) return flash("Scrivi prima il pettorale.", false);
+  const t = adesso(), ok = [], bad = [];
+  ps.forEach(p => { if (!BY[p]) bad.push(p + " non esiste"); else if (S[p] != null) bad.push(p + " era già partito alle " + hms(S[p])); else { evento("s", p, t); ok.push(p); } });
+  fatto(ok, bad, "Partiti", t);
+}
+function doStop() {
+  const ps = parse(); if (!ps.length) return flash("Scrivi prima il pettorale.", false);
+  const t = adesso(), ok = [], bad = [];
+  ps.forEach(p => { if (!BY[p]) bad.push(p + " non esiste"); else if (E[p] != null) bad.push(p + " è già arrivato"); else { evento("e", p, t); ok.push(p); } });
+  fatto(ok, bad, "Arrivati", t);
+}
+function doAuto() { const ps = parse(); if (!ps.length) return; if (ps.every(p => BY[p] && S[p] == null)) doStart(); else doStop(); }
+function fatto(ok, bad, verbo, t) {
+  let s = ""; if (ok.length) s += verbo + ": " + ok.join(", ") + " alle " + hms(t) + ". ";
+  if (bad.length) s += "Attenzione: " + bad.join("; ") + ".";
+  flash(s.trim(), !bad.length); $("pett").value = ""; showInfo(); $("pett").focus();
+}
+
+/* ---- disegno ---- */
+const armed = {};
+function arm(btn, key, fn) {
+  if (armed[key]) { clearTimeout(armed[key]); delete armed[key]; fn(); return; }
+  btn.textContent = "Conferma?"; btn.classList.add("arm");
+  armed[key] = setTimeout(() => { delete armed[key]; render(); }, 3000);
+}
+function bottone(testo, fn, cls) { const b = document.createElement("button"); b.type = "button"; b.className = "mini" + (cls ? " " + cls : ""); b.textContent = testo; b.onclick = () => fn(b); return b; }
+function render() {
+  const run = CREWS.filter(c => S[c.p] != null && E[c.p] == null).sort((a, b) => S[a.p] - S[b.p]);
+  const fin = CREWS.filter(c => E[c.p] != null);
+  const wait = CREWS.filter(c => S[c.p] == null && E[c.p] == null);
+  $("cRun").textContent = run.length + (run.length === 1 ? " equipaggio" : " equipaggi");
+  $("cWait").textContent = wait.length + " da partire · " + fin.length + " arrivati su " + CREWS.length;
+
+  const R = $("running"); R.innerHTML = "";
+  if (!run.length) R.innerHTML = '<div class="vuoto">Nessun equipaggio in acqua.</div>';
+  run.forEach(c => {
+    const d = document.createElement("div"); d.className = "run"; d.style.marginBottom = "8px";
+    d.innerHTML = '<div class="num">' + c.p + '</div><div class="nm"><b>' + esc(c.n) + '</b><span>partito alle ' + hms(S[c.p]) + ' · ' + esc(cat(c.c)) + ' ' + (SX[c.g] || "") + '</span></div>' +
+      '<div class="tm" data-s="' + S[c.p] + '">' + fmt(adesso() - S[c.p]) + '</div><div class="act"></div>';
+    const a = d.querySelector(".act");
+    const st = bottone("STOP", () => { evento("e", c.p); flash("Arrivato " + c.p + " · " + c.n, true); }); st.style.marginRight = "6px"; a.appendChild(st);
+    a.appendChild(bottone("Annulla start", b => arm(b, "s" + c.p, () => evento("xs", c.p))));
+    R.appendChild(d);
+  });
+
+  const W = $("waiting"); W.innerHTML = "";
+  if (!wait.length) W.innerHTML = '<div class="vuoto">Tutti partiti.</div>';
+  else {
+    const blocchi = {}; wait.forEach(c => (blocchi[c.o || "—"] = blocchi[c.o || "—"] || []).push(c));
+    Object.keys(blocchi).sort().forEach(b => {
+      const r = document.createElement("div");
+      r.innerHTML = '<div class="count" style="margin:4px 0">' + (b === "—" ? "Senza blocco" : "Blocco " + esc(b)) + '</div><div class="attesa">' + blocchi[b].sort((x, y) => x.p - y.p).map(c => '<span title="' + esc(c.n) + '">' + c.p + '</span>').join("") + '</div>';
+      W.appendChild(r);
+    });
+  }
+
+  const rows = fin.map(c => ({ c, t: S[c.p] != null ? Math.floor((E[c.p] - S[c.p]) / 100) * 100 : null, e: E[c.p] }));
+  rows.sort(order === "t" ? (a, b) => (a.t == null) - (b.t == null) || a.t - b.t : (a, b) => a.e - b.e);
+  const D = $("done");
+  if (!rows.length) D.innerHTML = '<div class="vuoto">Ancora nessun arrivo.</div>';
+  else {
+    D.innerHTML = '<div class="tablewrap"><table><thead><tr><th>#</th><th>Pett.</th><th>Equipaggio</th><th>Tempo</th><th>Arrivo</th><th></th></tr></thead><tbody></tbody></table></div>';
+    const tb = D.querySelector("tbody");
+    rows.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td>' + (i + 1) + '</td><td><b>' + r.c.p + '</b></td><td>' + esc(r.c.n) + '<br><span class="count">' + esc(cat(r.c.c)) + ' ' + (SX[r.c.g] || "") + '</span></td>' +
+        '<td class="t">' + (r.t == null ? '<span class="flag">manca lo start</span>' : fmt(r.t)) + '</td><td>' + hms(r.e) + '</td><td class="r"></td>';
+      tr.lastChild.appendChild(bottone("Annulla stop", b => arm(b, "e" + r.c.p, () => evento("xe", r.c.p))));
+      tb.appendChild(tr);
+    });
+  }
+  $("ordT").setAttribute("aria-pressed", order === "t"); $("ordA").setAttribute("aria-pressed", order === "a");
+  showInfo(); statoBar();
+}
+setInterval(() => { document.querySelectorAll(".tm[data-s]").forEach(el => { el.textContent = fmt(adesso() - (+el.dataset.s)); }); }, 100);
+
+function backup() {
+  const tutti = new Map(); EVS.forEach(e => tutti.set(e.id, e)); CODA.forEach(e => tutti.set(e.id, Object.assign({ inAttesa: true }, e)));
+  const righe = [["pettorale", "equipaggio", "tipo", "ora", "ms", "dispositivo", "inviato"]].concat([...tutti.values()].sort((a, b) => a.t - b.t).map(e =>
+    [e.p, (BY[e.p] || {}).n || "", { s: "start", e: "stop", xs: "annulla start", xe: "annulla stop" }[e.tipo], hms(e.t), e.t, e.d || "", e.inAttesa ? "no" : "sì"]));
+  const txt = "﻿" + righe.map(r => r.map(v => /[;"]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" })); a.download = "tempi_otto_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function esci(errata) {
+  if (!errata && CODA.length && !confirm("Ci sono " + CODA.length + " tempi non ancora inviati: restano salvati su questo dispositivo. Uscire comunque?")) return;
+  try { localStorage.removeItem(LK); } catch (e) {}
+  location.reload();
+}
+
+/* ---- avvio ---- */
+let AVVIATO = false;
+function avvia() {
+  if (AVVIATO) return; AVVIATO = true;
+  misuraOrologio(); setInterval(misuraOrologio, 5 * 60 * 1000);
+  setInterval(sincronizza, 3000);
+}
+async function entra(pw, giaDentro) {
+  $("lmsg").textContent = "";
+  let st;
+  try { st = await post({ azione: "crono", chiave: pw, op: "stato" }); }
+  catch (e) {   // niente rete
+    if (giaDentro) { avvia(); statoBar(); return; }
+    $("lmsg").textContent = "Non riesco a collegarmi: controlla la connessione."; return;
+  }
+  if (!st.ok) {
+    try { localStorage.removeItem(LK); } catch (e) {}
+    $("app").hidden = true; $("login").hidden = false; $("lmsg").textContent = (st.errore || "Errore").replace(/^Error:\s*/, ""); return;
+  }
+  KEY = pw; ls.set(LK, pw);
+  CREWS = st.equipaggi; BY = {}; CREWS.forEach(c => BY[c.p] = c); EVS = st.eventi; ULTIMO_OK = Date.now();
+  ls.set(LC, CREWS); ls.set(LE, EVS);
+  $("login").hidden = true; $("app").hidden = false;
+  calcola(); render(); $("pett").focus();
+  avvia(); sincronizza();
+}
+$("login").addEventListener("submit", e => { e.preventDefault(); DISP = $("ldev").value; ls.set(LD, DISP); entra($("lpw").value); });
+$("go").onclick = doStart; $("stop").onclick = doStop;
+$("pett").addEventListener("input", showInfo);
+$("pett").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); doAuto(); } });
+$("ordT").onclick = () => { order = "t"; render(); }; $("ordA").onclick = () => { order = "a"; render(); };
+$("backup").onclick = backup; $("esci").onclick = () => esci(false);
+let wl = null;
+document.addEventListener("click", async () => { try { if (!wl && navigator.wakeLock) { wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => wl = null); } } catch (e) {} });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { sincronizza(); } });
+window.addEventListener("beforeunload", e => { if (CODA.length) { e.preventDefault(); e.returnValue = ""; } });
+
+CODA = ls.get(LQ, []); EVS = ls.get(LE, []); CREWS = ls.get(LC, []); CREWS.forEach(c => BY[c.p] = c); DISP = ls.get(LD, "Partenza");
+if (!API) { $("login").hidden = false; $("lmsg").textContent = "Manca l'indirizzo dello script (config.js)."; return; }
+const k = ls.get(LK, null);
+if (k) {   // già entrati su questo dispositivo: si lavora subito anche senza rete
+  KEY = k; $("app").hidden = false; calcola(); render();
+  entra(k, true);
+} else { $("login").hidden = false; $("ldev").value = DISP; }
+})();
+</script>
+</body>
+</html>

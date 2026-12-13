@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risultati live — Orta Lake Challenge</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .gare{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.2rem}
+  .gare button{font:inherit;font-size:.95rem;border:1px solid var(--bordo);background:var(--carta);color:var(--blu-lago);border-radius:20px;padding:.45rem 1rem;cursor:pointer}
+  .gare button[aria-pressed="true"]{background:var(--blu-lago);border-color:var(--blu-lago);color:#fff}
+  .stato{display:inline-block;font-size:.8rem;border-radius:12px;padding:.15rem .6rem;background:#FFF3DA;color:#8A5A00;font-weight:600}
+  .stato.def{background:#E3F2EA;color:#1D6B45}
+  .aggiornato{color:var(--testo-tenue);font-size:.88rem;margin:.2rem 0 1rem}
+  .acqua{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.6rem;margin-bottom:.4rem}
+  .barca{border:1px solid var(--bordo);border-left:4px solid var(--ottone);border-radius:8px;padding:.55rem .75rem;background:#FAFBFB}
+  .barca b{display:block;color:var(--blu-lago)}
+  .barca .t{display:block;font-variant-numeric:tabular-nums;font-size:1.35rem;font-weight:600;color:var(--blu-lago-2)}
+  .barca small{color:var(--testo-tenue)}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.pos{font-weight:700;color:var(--blu-lago);width:2.6em}
+  td .sub{display:block;color:var(--testo-tenue);font-size:.85em}
+  tr.fuori td{color:var(--testo-tenue)}
+  thead th{cursor:default}
+  .scelta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1rem}
+  .scelta select{font:inherit;padding:.45rem .6rem;border:1px solid var(--bordo);border-radius:7px;background:#FAFBFB}
+  .scelta .filtro{margin:0;flex:1;min-width:200px}
+  .mob{display:none}
+  @media (max-width:520px){ .nasc{display:none} .mob{display:inline} }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo-header" src="logo_OrtaLakeChallenge_bianco.png" alt="Orta Lake Challenge">
+  <p class="eyebrow">Risultati live · Live results</p>
+  <h1 id="titolo">Orta Lake Challenge</h1>
+  <p class="sottotitolo">Tempi e classifiche durante la gara. La pagina si aggiorna da sola. <span lang="en">Times and rankings during the race; this page updates by itself.</span></p>
+</header>
+
+<main>
+  <div class="gare" id="gare" role="group" aria-label="Gara"></div>
+  <div id="contenuto"><section><p class="vuoto">Carico i risultati…</p></section></div>
+</main>
+
+<footer>
+  Risultati provvisori fino alla pubblicazione di quelli definitivi. Cronometraggio degli Otto a cura del Comitato Organizzatore; altre gare FICr.
+</footer>
+
+<script src="iscrizioni/config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var API = window.OLC_API || "";
+  var NOMI = { "8": "Orta Lake Eights Challenge (8+)", "1x": "Italian Sculling Challenge (1x)", "1000": "Memorial Don Angelo Villa (1000 m)", "pr3": "PR3ii (4x+)" };
+  var BREVI = { "8": "Otto 8+", "1x": "Singoli 1x", "1000": "Giovanili 1000 m", "pr3": "PR3ii" };
+  var ORDINE = ["8", "1x", "1000", "pr3"];
+  var CAT = { S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitari", VT: "Master", CD: "Cadetti", AC: "Allievi C", B2: "Allievi B2", B1: "Allievi B1", PR3: "PR3ii" };
+  var DATI = null, GARA = null, FILTRO = { cat: "", testo: "" }, OFF = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function cat(c) { return /^M[A-M]$/.test(c) ? "Master " + c.charAt(1) : (CAT[c] || c || ""); }
+  function sesso(x) { return x.sesso === "M" ? "maschile" : x.sesso === "F" ? "femminile" : (GARA === "8" && x.sesso === "O" ? "misto" : ""); }
+  function catSx(x) { var s = sesso(x); return cat(x.categoria) + (s && x.categoria !== "PR3" ? " " + s : ""); }
+  function fmt(ms, cent) {
+    if (ms == null) return "";
+    var m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, d = ms % 1000;
+    return m + ":" + String(s).padStart(2, "0") + "." + (cent ? String(Math.floor(d / 10)).padStart(2, "0") : Math.floor(d / 100));
+  }
+  function adesso() { return Date.now() + OFF; }
+
+  function carica() {
+    return fetch(API + "?azione=risultati&_=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) throw new Error(d.errore || "errore");
+      DATI = d;
+      if (d.titolo) { $("titolo").textContent = d.titolo; document.title = "Risultati live — " + d.titolo; }
+      var gare = ORDINE.filter(function (g) { return d.gare[g]; });
+      if (!GARA || gare.indexOf(GARA) < 0) {
+        var h = location.hash.slice(1);
+        GARA = gare.indexOf(h) >= 0 ? h : (gare.filter(function (g) { return d.gare[g].righe.some(function (x) { return x.in_acqua; }); })[0] || gare[0] || null);
+      }
+      disegna();
+    });
+  }
+  function disegna() {
+    var gare = ORDINE.filter(function (g) { return DATI.gare[g]; });
+    var bar = $("gare"); bar.innerHTML = "";
+    if (gare.length > 1) gare.forEach(function (g) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = BREVI[g]; b.setAttribute("aria-pressed", g === GARA);
+      b.onclick = function () { GARA = g; FILTRO = { cat: "", testo: "" }; history.replaceState(null, "", "#" + g); disegna(); };
+      bar.appendChild(b);
+    });
+    var c = $("contenuto");
+    if (!GARA) { c.innerHTML = "<section><p class='vuoto'>I risultati non sono ancora disponibili. Tornate durante la gara.<br><span lang='en'>Results are not available yet.</span></p></section>"; return; }
+    var G = DATI.gare[GARA], cent = GARA !== "8", h = "";
+    var acqua = G.righe.filter(function (x) { return x.in_acqua; }).sort(function (a, b) { return a.in_acqua - b.in_acqua; });
+    if (GARA === "8" && acqua.length) {
+      h += "<section><div class='sezione-titolo'><h2>In acqua</h2><span class='conteggio'>" + acqua.length + (acqua.length === 1 ? " equipaggio" : " equipaggi") + "</span></div><div class='acqua'>";
+      acqua.forEach(function (x) { h += "<div class='barca'><b>" + x.p + " · " + esc(x.nome) + "</b><span class='t' data-s='" + x.in_acqua + "'>" + fmt(Math.max(0, adesso() - x.in_acqua)) + "</span><small>" + esc(catSx(x)) + "</small></div>"; });
+      h += "</div></section>";
+    }
+    var cats = {}; G.righe.forEach(function (x) { cats[x.categoria + "|" + x.sesso] = catSx(x); });
+    var arrivati = G.righe.filter(function (x) { return x.tempo_ms != null; }).length;
+    h += "<section><div class='sezione-titolo'><h2>" + esc(NOMI[GARA]) + "</h2><span class='stato" + (G.definitivi ? " def'>Definitivi" : "'>Provvisori") + "</span></div>";
+    h += "<p class='aggiornato'>Arrivati: " + arrivati + " su " + G.righe.length + " · aggiornato alle " + new Date(DATI.aggiornato).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "</p>";
+    h += "<div class='scelta'><select id='fcat' aria-label='Categoria'><option value=''>Tutte le categorie</option>" + Object.keys(cats).sort(function (a, b) { return cats[a].localeCompare(cats[b]); }).map(function (k) { return "<option value='" + esc(k) + "'" + (FILTRO.cat === k ? " selected" : "") + ">" + esc(cats[k]) + "</option>"; }).join("") +
+      "</select><input class='filtro' id='ftesto' type='search' placeholder='Cerca pettorale, nome o società…' value='" + esc(FILTRO.testo) + "'></div>";
+    var conCat = !!FILTRO.cat || GARA === "1000";
+    h += "<table><thead><tr><th>" + (conCat ? "Pos. cat." : "Pos.") + "</th><th class='n'>Pett.</th><th>" + (GARA === "8" || GARA === "pr3" ? "Equipaggio" : "Atleta") + "</th><th class='nasc'>Categoria</th>" + (conCat && GARA !== "1000" ? "<th class='n nasc'>Ass.</th>" : "") + "<th class='n'>Tempo</th></tr></thead><tbody>";
+    var q = FILTRO.testo.toLowerCase(), righe = G.righe.filter(function (x) {
+      if (FILTRO.cat && x.categoria + "|" + x.sesso !== FILTRO.cat) return false;
+      if (q && (String(x.p) + " " + x.nome + " " + x.societa + " " + (x.atleti || []).join(" ")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (GARA === "1000" && !FILTRO.cat) righe.sort(function (a, b) { return catSx(a).localeCompare(catSx(b)) || (a.pos_categoria || 1e9) - (b.pos_categoria || 1e9) || a.p - b.p; });
+    var ultima = "";
+    righe.forEach(function (x) {
+      if (GARA === "1000" && !FILTRO.cat && catSx(x) !== ultima) { ultima = catSx(x); h += "<tr class='equipaggio-riga'><td colspan='5'>" + esc(ultima) + "</td></tr>"; }
+      var pos = conCat ? x.pos_categoria : x.pos_assoluta;
+      var t = x.stato ? x.stato : x.tempo_ms != null ? fmt(x.tempo_ms, cent) + (x.penalita_s ? "<span class='sub'>pen. +" + x.penalita_s + " s</span>" : "") : (x.in_acqua ? "in acqua" : "");
+      h += "<tr" + (x.tempo_ms == null ? " class='fuori'" : "") + "><td class='pos'>" + (pos || "") + "</td><td class='n'>" + x.p + "</td><td><b>" + esc(x.nome) + "</b><span class='sub'><span class='mob'>" + esc(catSx(x)) + " · </span>" + esc(x.societa) +
+        (x.atleti && x.atleti.length ? " · " + esc(x.atleti.join(", ")) : "") + "</span></td><td class='nasc'>" + esc(catSx(x)) + "</td>" + (conCat && GARA !== "1000" ? "<td class='n nasc'>" + (x.pos_assoluta || "") + "</td>" : "") + "<td class='n'>" + t + "</td></tr>";
+    });
+    if (!righe.length) h += "<tr><td colspan='6' class='vuoto'>Nessun risultato.</td></tr>";
+    h += "</tbody></table></section>";
+    var att = document.activeElement && document.activeElement.id === "ftesto";
+    c.innerHTML = h;
+    $("fcat").onchange = function () { FILTRO.cat = this.value; disegna(); };
+    $("ftesto").oninput = function () { FILTRO.testo = this.value; disegna(); var f = $("ftesto"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); };
+    if (att) { var f = $("ftesto"); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  }
+  setInterval(function () { document.querySelectorAll(".barca .t[data-s]").forEach(function (e) { e.textContent = fmt(Math.max(0, adesso() - Number(e.dataset.s))); }); }, 1000);
+
+  if (!API) { $("contenuto").innerHTML = "<section><p class='vuoto'>Pagina non configurata.</p></section>"; return; }
+  var t0 = Date.now();
+  fetch(API + "?azione=ora").then(function (r) { return r.json(); }).then(function (o) { var t1 = Date.now(); if (o.t && t1 - t0 < 3000) OFF = o.t - (t0 + t1) / 2; }).catch(function () {});
+  function giro() { carica().catch(function () {}).then(function () { setTimeout(giro, document.hidden ? 60000 : 20000); }); }
+  giro();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) carica().catch(function () {}); });
+})();
+</script>
+</body>
+</html>

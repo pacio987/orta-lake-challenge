@@ -63,6 +63,16 @@
   th { font-size:.85rem; color: var(--tenue); font-weight:600; }
   td.pett input { width: 74px; }
   tr.doppio td.pett input { border-color: var(--rosso); background:#fde3e0; }
+  .scorri { overflow-x:auto; }
+  .numeri { display:flex; flex-wrap:wrap; gap:6px 26px; }
+  .numeri .num { font-size:1.6rem; }
+  table.ris td { vertical-align: middle; }
+  table.ris input, table.ris select { font: inherit; padding:4px 6px; border:1px solid var(--bordo); border-radius:6px; }
+  input.errore { border-color: var(--rosso)!important; background:#fde3e0; }
+  tr.mod td { background: var(--giallo); }
+  .trofei h2 { font-size:1.05rem; color: var(--verde2); border-bottom:2px solid var(--verde); margin:16px 0 2px; }
+  .trofei h3 { font-size:1rem; }
+  .trofei .p { color: var(--tenue); }
   .msg { padding:8px 12px; border-radius:8px; margin: 8px 0; }
   .msg.ok { background:#dff3e8; color: var(--verde2); }
   .msg.err { background:#fde3e0; color: var(--rosso); }
@@ -93,6 +103,7 @@
     <button data-t="cruscotto" class="on">Cruscotto</button>
     <button data-t="iscrizioni">Iscrizioni</button>
     <button data-t="pettorali">Pettorali</button>
+    <button data-t="risultati">Risultati</button>
     <button data-t="esporta">Esportazioni</button>
   </nav>
 </div></header>
@@ -108,10 +119,12 @@
   <section id="v-cruscotto" hidden></section>
   <section id="v-iscrizioni" hidden></section>
   <section id="v-pettorali" hidden></section>
+  <section id="v-risultati" hidden></section>
   <section id="v-esporta" hidden></section>
 </main>
 <script src="config.js"></script>
 <script src="master.js"></script>
+<script src="risultati-portale.js"></script>
 <script src="gestione.js"></script>
 </body>
 </html>
