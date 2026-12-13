@@ -1,0 +1,479 @@
+/* Orta Lake Challenge – portale di controllo delle iscrizioni (solo organizzatori).
+   Legge e modifica il Foglio tramite lo script (window.OLC_API), con la password del portale. */
+(function () {
+  "use strict";
+  var API = window.OLC_API || "";
+  var KEY = null, D = null, VISTA = "cruscotto", APERTE = {}, FILTRO = { testo: "", tipo: "tutte", gara: "" }, GARA_P = "1x", PETT_MOD = {};
+
+  var GARE = { "1x": "Singoli 6000 m", "8": "Otto 6000 m", "1000": "Giovanili 1000 m", "pr3": "PR3ii 1000 m" };
+  var ORDINE_GARE = ["1x", "8", "1000", "pr3"];
+  var CAT = { S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitari", VT: "Master", CD: "Cadetti", AC: "Allievi C", B2: "Allievi B2", B1: "Allievi B1", PR3: "PR3ii" };
+  var SESSO8 = { M: "maschile", F: "femminile", O: "misto" };
+
+  // ---------- utilità ----------
+  function $(s) { return document.querySelector(s); }
+  function el(tag, attrs, figli) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (k === "text") e.textContent = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else if (k === "class") e.className = v;
+      else if (v === true) e.setAttribute(k, "");
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    });
+    (figli || []).forEach(function (f) { if (f != null && f !== false) e.appendChild(typeof f === "string" || typeof f === "number" ? document.createTextNode(String(f)) : f); });
+    return e;
+  }
+  function euro(n) { return (Math.round(Number(n || 0) * 100) / 100).toLocaleString("it-IT") + " €"; }
+  function data(iso) { if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return String(iso).slice(0, 10); return d.toLocaleDateString("it-IT"); }
+  function dataOra(iso) { var d = new Date(iso); if (isNaN(d)) return String(iso || ""); return d.toLocaleDateString("it-IT") + " " + d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); }
+  function catLabel(c) { return /^M[A-M]$/.test(c) ? "Master " + c.charAt(1) : (CAT[c] || c || ""); }
+  function scarica(nome, testo, tipo) {
+    var b = new Blob([testo], { type: tipo || "text/csv;charset=utf-8" }), a = el("a", { href: URL.createObjectURL(b), download: nome });
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csv(righe) {
+    return "﻿" + righe.map(function (r) { return r.map(function (v) { v = v == null ? "" : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }).join("\r\n");
+  }
+  function msg(dove, testo, tipo) { var m = el("div", { class: "msg " + (tipo || "ok"), text: testo }); dove.appendChild(m); setTimeout(function () { m.remove(); }, 6000); return m; }
+
+  function post(corpo) {
+    return fetch(API, { method: "POST", body: JSON.stringify(corpo) }).then(function (r) { return r.json(); });
+  }
+  function op(nome, extra) {
+    var c = { azione: "admin", chiave: KEY, op: nome };
+    Object.keys(extra || {}).forEach(function (k) { c[k] = extra[k]; });
+    return post(c).then(function (r) { if (!r.ok) throw new Error(r.errore || "Errore"); return r; });
+  }
+
+  // ---------- dati derivati ----------
+  function barche() {   // una voce per barca, dalle righe della scheda Atleti
+    var m = {}, lista = [];
+    D.atleti.forEach(function (a) {
+      var b = m[a.barca_id];
+      if (!b) { b = m[a.barca_id] = { id: a.barca_id, codice: a.codice, gara: a.gara, equipaggio: a.equipaggio, categoria: a.categoria, barca: a.barca, sesso: a.sesso_equipaggio, pettorale: a.pettorale, stato: a.stato, atleti: [] }; lista.push(b); }
+      b.atleti.push(a);
+    });
+    return lista;
+  }
+  function iscr(codice) { for (var i = 0; i < D.iscrizioni.length; i++) if (D.iscrizioni[i].codice === codice) return D.iscrizioni[i]; return null; }
+  function residuo(i) { return Math.max(0, (i.quota || 0) - (i.versato || 0)); }
+  function statoPag(i) {
+    if (i.stato === "annullata") return ["annullata", ""];
+    if (i.quota > 0 && i.versato >= i.quota) return ["pagata", "ok"];
+    if (i.versato > 0) return ["pagata in parte", "att"];
+    return ["da pagare", "no"];
+  }
+  function daVerificare(codice) { return D.atleti.filter(function (a) { return a.codice === codice && a.stato !== "annullata" && String(a.da_verificare || "").trim(); }); }
+  function nomeBarca(b) {
+    if (b.gara === "8" || b.gara === "pr3") return (b.equipaggio ? "«" + b.equipaggio + "» " : "") + b.atleti.filter(function (a) { return a.posto !== "cox"; }).map(function (a) { return a.cognome; }).slice(0, 3).join(", ") + (b.atleti.length > 3 ? "…" : "");
+    var a = b.atleti[0]; return a.cognome + " " + a.nome;
+  }
+  function descrBarca(b) {
+    var s = GARE[b.gara] + " – " + catLabel(b.categoria);
+    if (b.gara === "8") s += (SESSO8[b.sesso] ? " " + SESSO8[b.sesso] : "") + (b.barca === "org" ? ", barca dell'organizzazione" : "");
+    return s;
+  }
+
+  // ---------- accesso ----------
+  function entra(pw) {
+    KEY = pw;
+    $("#login-msg").innerHTML = "";
+    return op("dati").then(function (r) {
+      D = r;
+      try { localStorage.setItem("olc_org", pw); } catch (e) {}
+      $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#aggiorna").hidden = false;
+      $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso);
+      mostra(VISTA);
+    }).catch(function (e) {
+      KEY = null; try { localStorage.removeItem("olc_org"); } catch (x) {}
+      $("#login").hidden = false;
+      $("#login-msg").appendChild(el("div", { class: "msg err", text: e.message.replace(/^Error:\s*/, "") }));
+    });
+  }
+  function esci() { try { localStorage.removeItem("olc_org"); } catch (e) {} location.reload(); }
+  function ricarica() { return op("dati").then(function (r) { D = r; $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso); mostra(VISTA); }); }
+
+  function mostra(v) {
+    VISTA = v;
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === v); });
+    ["cruscotto", "iscrizioni", "pettorali", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
+    ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pettorali: vPettorali, esporta: vEsporta })[v]();
+  }
+
+  // ---------- cruscotto ----------
+  function vCruscotto() {
+    var box = $("#v-cruscotto"); box.innerHTML = "";
+    var att = D.iscrizioni.filter(function (i) { return i.stato !== "annullata"; });
+    var ann = D.iscrizioni.length - att.length;
+    var bb = barche().filter(function (b) { return b.stato !== "annullata"; });
+    var n = { "8": 0, "8_org": 0, "1x": 0, "1000": 0, "pr3": 0 };
+    bb.forEach(function (b) { n[b.gara]++; if (b.gara === "8" && b.barca === "org") n["8_org"]++; });
+    var atleti = {}; D.atleti.forEach(function (a) { if (a.stato !== "annullata") atleti[a.cognome + "|" + a.nome + "|" + a.anno] = 1; });
+    var tot = 0, inc = 0; att.forEach(function (i) { tot += i.quota; inc += i.versato || 0; });
+    var daPag = att.filter(function (i) { return residuo(i) > 0; }), conRic = daPag.filter(function (i) { return i.ricevute.length; });
+    var ver = {}; D.atleti.forEach(function (a) { if (a.stato !== "annullata" && String(a.da_verificare || "").trim()) ver[a.codice] = 1; });
+
+    var g = el("div", { class: "grid" });
+    function scheda(titolo, valore, sotto, click) {
+      var c = el("div", { class: "card", style: click ? "cursor:pointer" : "", onclick: click || null }, [el("div", { class: "lab", text: titolo }), el("div", { class: "num", text: valore })].concat(sotto || []));
+      g.appendChild(c);
+    }
+    scheda("Iscrizioni attive", att.length, [el("div", { class: "lab", text: ann ? ann + " annullate" : "nessuna annullata" })], function () { FILTRO.tipo = "tutte"; mostra("iscrizioni"); });
+    scheda("Atleti iscritti", Object.keys(atleti).length, [el("div", { class: "lab", text: bb.length + " barche in tutto" })]);
+    scheda("Incassato", euro(inc), [el("div", { class: "lab", text: "su " + euro(tot) + " di quote · mancano " + euro(Math.max(0, tot - inc)) })]);
+    scheda("Da pagare", daPag.length, [el("div", { class: "lab", text: conRic.length + " con ricevuta da controllare" })], function () { FILTRO.tipo = "dapagare"; mostra("iscrizioni"); });
+    scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
+    box.appendChild(g);
+
+    var lim = D.impostazioni.limiti, c = el("div", { class: "card" }, [el("h2", { text: "Iscritti rispetto ai limiti del Bando" })]);
+    [["1x", "Singoli 6000 m"], ["8", "Otto"], ["8_org", "di cui con barca dell'organizzazione"], ["1000", "Giovanili 1000 m"], ["pr3", "PR3ii"]].forEach(function (x) {
+      var L = Number(lim[x[0]]) || 0, v = n[x[0]], pc = L ? Math.min(100, v / L * 100) : 0;
+      c.appendChild(el("div", { style: "margin:8px 0" }, [el("div", {}, [el("b", { text: x[1] + ": " }), v + (L ? " su " + L : "")]),
+        L ? el("div", { class: "bar" }, [el("i", { class: v > L ? "over" : "", style: "width:" + pc + "%" })]) : null]));
+    });
+    box.appendChild(c);
+
+    var r = el("div", { class: "card" }, [el("h2", { text: "Ultime attività" })]), ul = el("ul", { class: "reg" });
+    D.registro.slice(-12).reverse().forEach(function (x) { ul.appendChild(el("li", { text: dataOra(x.quando) + " · " + (x.codice ? x.codice + " · " : "") + x.azione + (x.dettaglio ? " (" + x.dettaglio + ")" : "") })); });
+    if (!D.registro.length) ul.appendChild(el("li", { class: "vuoto", text: "Nessuna attività." }));
+    r.appendChild(ul); box.appendChild(r);
+  }
+
+  // ---------- iscrizioni ----------
+  function passaFiltro(i) {
+    var t = FILTRO.tipo;
+    if (t === "annullate" && i.stato !== "annullata") return false;
+    if (t !== "annullate" && t !== "tutte" && i.stato === "annullata") return false;
+    if (t === "dapagare" && residuo(i) <= 0) return false;
+    if (t === "ricevute" && !(residuo(i) > 0 && i.ricevute.length)) return false;
+    if (t === "pagate" && !(i.quota > 0 && i.versato >= i.quota)) return false;
+    if (t === "verificare" && !daVerificare(i.codice).length) return false;
+    if (FILTRO.gara && !i.gare.some(function (g) { return g.tipo === FILTRO.gara; })) return false;
+    if (FILTRO.testo) {
+      var q = FILTRO.testo.toLowerCase();
+      var s = [i.codice, i.ref_cognome, i.ref_nome, i.email, i.societa, i.telefono].join(" ").toLowerCase();
+      D.atleti.forEach(function (a) { if (a.codice === i.codice) s += " " + (a.cognome + " " + a.nome + " " + a.societa + " " + a.equipaggio).toLowerCase(); });
+      if (s.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function vIscrizioni() {
+    var box = $("#v-iscrizioni"); box.innerHTML = "";
+    var f = el("div", { class: "filtri" });
+    var cerca = el("input", { type: "search", placeholder: "Cerca codice, nome, società, e-mail…", value: FILTRO.testo });
+    cerca.addEventListener("input", function () { FILTRO.testo = this.value; elenco(); });
+    f.appendChild(cerca);
+    var sel = el("select", { onchange: function () { FILTRO.gara = this.value; elenco(); } }, [el("option", { value: "", text: "Tutte le gare" })].concat(ORDINE_GARE.map(function (g) { return el("option", { value: g, text: GARE[g], selected: FILTRO.gara === g }); })));
+    f.appendChild(sel);
+    box.appendChild(f);
+    var chips = el("div", { class: "filtri" });
+    [["tutte", "Tutte"], ["dapagare", "Da pagare"], ["ricevute", "Ricevuta da controllare"], ["pagate", "Pagate"], ["verificare", "Da verificare"], ["annullate", "Annullate"]].forEach(function (c) {
+      chips.appendChild(el("button", { class: "chip" + (FILTRO.tipo === c[0] ? " on" : ""), text: c[1], onclick: function () { FILTRO.tipo = c[0]; vIscrizioni(); } }));
+    });
+    box.appendChild(chips);
+    var lista = el("div", { id: "lista" }); box.appendChild(lista);
+    elenco();
+  }
+  function elenco() {
+    var lista = $("#lista"); lista.innerHTML = "";
+    var v = D.iscrizioni.filter(passaFiltro).sort(function (a, b) { return String(b.creata).localeCompare(String(a.creata)); });
+    lista.appendChild(el("p", { class: "lab", text: v.length + " iscrizioni" }));
+    if (!v.length) lista.appendChild(el("p", { class: "vuoto", text: "Nessuna iscrizione con questi filtri." }));
+    v.forEach(function (i) { lista.appendChild(schedaIscrizione(i)); });
+  }
+  function schedaIscrizione(i) {
+    var sp = statoPag(i), ver = daVerificare(i.codice);
+    var n = {}; i.gare.forEach(function (g) { n[g.tipo] = (n[g.tipo] || 0) + 1; });
+    var gare = ORDINE_GARE.filter(function (g) { return n[g]; }).map(function (g) { return n[g] + " " + ({ "1x": "1x", "8": "8+", "1000": "1000 m", "pr3": "PR3ii" })[g]; }).join(" · ");
+    var box = el("div", { class: "isc" + (APERTE[i.codice] ? " aperta" : "") });
+    var riga = el("div", { class: "riga", onclick: function () { APERTE[i.codice] = !APERTE[i.codice]; box.classList.toggle("aperta"); if (APERTE[i.codice] && !box.querySelector(".dett").childNodes.length) dettaglio(i, box.querySelector(".dett")); } }, [
+      el("span", { class: "cod", text: i.codice }),
+      el("div", { class: "chi" }, [el("b", { text: i.ref_cognome + " " + i.ref_nome }), el("small", { text: i.societa + (i.nazione && i.nazione !== "ITA" ? " (" + i.nazione + ")" : "") + " · " + gare })]),
+      el("span", { class: "badge " + sp[1], text: sp[0] === "pagata in parte" ? "pagati " + euro(i.versato) + " su " + euro(i.quota) : sp[0] + (sp[0] === "da pagare" ? " " + euro(i.quota) : "") }),
+      i.ricevute.length && residuo(i) > 0 && i.stato !== "annullata" ? el("span", { class: "badge att", text: i.ricevute.length + " ricevut" + (i.ricevute.length > 1 ? "e" : "a") }) : null,
+      ver.length ? el("span", { class: "badge att", text: "da verificare" }) : null
+    ]);
+    box.appendChild(riga);
+    var dett = el("div", { class: "dett" }); box.appendChild(dett);
+    if (APERTE[i.codice]) dettaglio(i, dett);
+    return box;
+  }
+  function dettaglio(i, dett) {
+    dett.innerHTML = "";
+    dett.appendChild(el("h3", { text: "Referente" }));
+    dett.appendChild(el("div", {}, [i.ref_cognome + " " + i.ref_nome + " · ", el("a", { href: "mailto:" + i.email, text: i.email }), " · ", el("a", { href: "tel:" + String(i.telefono).replace(/\s/g, ""), text: i.telefono })]));
+    dett.appendChild(el("div", { class: "lab", text: i.societa + " · lingua " + i.lingua + " · iscritta il " + dataOra(i.creata) + (i.modificata && i.modificata !== i.creata ? " · modificata il " + dataOra(i.modificata) : "") }));
+
+    dett.appendChild(el("h3", { text: "Barche" }));
+    barche().filter(function (b) { return b.codice === i.codice; }).forEach(function (b) {
+      var ul = el("ul"), socs = {};
+      b.atleti.forEach(function (a) { socs[a.societa + (a.nazione !== "ITA" ? " (" + a.nazione + ")" : "")] = 1; });
+      var unica = Object.keys(socs).length === 1 ? Object.keys(socs)[0] : null;
+      b.atleti.forEach(function (a) {
+        ul.appendChild(el("li", {}, [(b.gara === "8" || b.gara === "pr3" ? a.posto + " · " : "") + a.cognome + " " + a.nome + " (" + a.anno + ", " + a.sesso + ")" + (unica ? "" : " – " + a.societa + (a.nazione !== "ITA" ? " (" + a.nazione + ")" : "")) + (a.tessera ? " · tess. " + a.tessera : ""),
+          a.senior === "SI" ? el("span", { class: "badge", text: "Master come Senior" }) : null,
+          String(a.da_verificare || "").trim() ? el("span", { class: "verifica", text: " ⚠ " + a.da_verificare }) : null]));
+      });
+      dett.appendChild(el("div", { class: "barca" }, [el("b", { text: descrBarca(b) }), b.equipaggio ? " «" + b.equipaggio + "»" : "", " · pettorale " + (b.pettorale === "" || b.pettorale == null ? "da assegnare" : b.pettorale),
+        unica ? el("div", { class: "lab", text: unica }) : null, ul]));
+    });
+
+    dett.appendChild(el("h3", { text: "Ricevute" }));
+    if (i.ricevute.length) {
+      var ur = el("ul");
+      i.ricevute.forEach(function (r) { ur.appendChild(el("li", {}, [el("a", { href: r.url, target: "_blank", rel: "noopener", text: r.nome }), r.data ? " · " + data(r.data) : ""])); });
+      dett.appendChild(ur);
+    } else dett.appendChild(el("p", { class: "vuoto", text: "Nessuna ricevuta caricata." }));
+
+    dett.appendChild(el("h3", { text: "Pagamento" }));
+    var imp = el("input", { type: "number", min: "0", step: "1", value: i.versato || "" });
+    var note = el("textarea", {}); note.value = i.note || "";
+    var invia = el("input", { type: "checkbox" });
+    var area = el("div");
+    function salva(importo) {
+      var v = importo != null ? importo : Number(imp.value) || 0;
+      return op("pagamento", { codice: i.codice, importo: v, note: note.value, invia: invia.checked }).then(function (r) {
+        i.versato = r.versato; i.pagato = r.pagato; i.note = note.value;
+        msg(area, "Pagamento salvato" + (invia.checked ? " e riepilogo inviato al referente." : "."));
+        aggiornaRiga(i);
+      }).catch(function (e) { msg(area, e.message, "err"); });
+    }
+    dett.appendChild(el("div", { class: "pag" }, [
+      el("span", { class: "lab", text: "Quota" }), el("b", { text: euro(i.quota) }),
+      el("span", { class: "lab", text: "Ricevuti (€)" }), imp,
+      el("span", { class: "lab", text: "Note" }), note,
+      el("span"), el("label", {}, [invia, " invia al referente il riepilogo aggiornato"])]));
+    dett.appendChild(el("div", { class: "azioni" }, [
+      el("button", { text: "Salva pagamento", onclick: function () { salva(); } }),
+      residuo(i) > 0 ? el("button", { class: "sec", text: "Segna tutto pagato (" + euro(i.quota) + ")", onclick: function () { imp.value = i.quota; salva(i.quota); } }) : null]));
+    dett.appendChild(area);
+
+    dett.appendChild(el("h3", { text: "Azioni" }));
+    var area2 = el("div");
+    dett.appendChild(el("div", { class: "azioni" }, [
+      i.stato !== "annullata" ? el("button", { class: "sec", text: "Correggi nel modulo", onclick: function () {
+        var u = (D.impostazioni.pagina_url || "index.html").replace(/\?.*$/, "");
+        window.open(u + "?t=" + encodeURIComponent(i.token) + "&lang=it&org=1", "_blank");
+      } }) : null,
+      i.stato !== "annullata" ? el("button", { class: "sec", text: "Invia riepilogo al referente", onclick: function () {
+        if (!confirm("Inviare a " + i.email + " il riepilogo aggiornato dell'iscrizione " + i.codice + "?")) return;
+        op("riepilogo", { codice: i.codice }).then(function () { msg(area2, "Riepilogo inviato a " + i.email + "."); }).catch(function (e) { msg(area2, e.message, "err"); });
+      } }) : null,
+      i.stato !== "annullata"
+        ? el("button", { class: "rosso", text: "Annulla iscrizione", onclick: function () { if (confirm("Annullare l'iscrizione " + i.codice + "? Gli atleti non conteranno più negli elenchi.")) cambiaStato(i, "annullata"); } })
+        : el("button", { class: "sec", text: "Riattiva iscrizione", onclick: function () { if (confirm("Riattivare l'iscrizione " + i.codice + "?")) cambiaStato(i, "attiva"); } })]));
+    dett.appendChild(area2);
+
+    var reg = D.registro.filter(function (x) { return x.codice === i.codice; });
+    if (reg.length) {
+      dett.appendChild(el("h3", { text: "Cronologia" }));
+      var ul = el("ul", { class: "reg" });
+      reg.forEach(function (x) { ul.appendChild(el("li", { text: dataOra(x.quando) + " · " + x.azione + " · " + (x.chi || "") + (x.dettaglio ? " · " + x.dettaglio : "") })); });
+      dett.appendChild(ul);
+    }
+  }
+  function aggiornaRiga(i) {
+    var lista = $("#lista"); if (!lista) return;
+    var vecchia = Array.prototype.find.call(lista.querySelectorAll(".isc"), function (x) { return x.querySelector(".cod").textContent === i.codice; });
+    if (!vecchia) return;
+    var nuova = schedaIscrizione(i); vecchia.replaceWith(nuova);
+  }
+  function cambiaStato(i, stato) {
+    op("stato", { codice: i.codice, stato: stato }).then(function () { return ricarica(); }).catch(function (e) { alert(e.message); });
+  }
+
+  // ---------- pettorali ----------
+  function vPettorali() {
+    var box = $("#v-pettorali"); box.innerHTML = "";
+    var f = el("div", { class: "filtri" });
+    ORDINE_GARE.forEach(function (g) { f.appendChild(el("button", { class: "chip" + (GARA_P === g ? " on" : ""), text: GARE[g], onclick: function () { if (Object.keys(PETT_MOD).length && !confirm("Ci sono pettorali non salvati. Cambiare gara e perderli?")) return; PETT_MOD = {}; GARA_P = g; vPettorali(); } })); });
+    box.appendChild(f);
+    var bb = barche().filter(function (b) { return b.gara === GARA_P && b.stato !== "annullata"; });
+    var prec = D.precedenti || {};
+    function precedente(b) { if (b.gara !== "1x") return null; var a = b.atleti[0]; return prec[OLCMaster.norm(a.cognome + " " + a.nome)] || null; }
+    bb.sort(function (a, b) {
+      if (GARA_P === "1x") { var pa = precedente(a), pb = precedente(b); if (pa && pb) return pa.pos - pb.pos; if (pa) return -1; if (pb) return 1; }
+      var ca = catLabel(a.categoria), cb = catLabel(b.categoria);
+      return ca.localeCompare(cb) || nomeBarca(a).localeCompare(nomeBarca(b));
+    });
+    var card = el("div", { class: "card" });
+    card.appendChild(el("p", { class: "lab", text: bb.length + " barche. " + (GARA_P === "1x" ? "In alto chi ha corso nel " + (D.anno_precedente || "l'anno precedente") + ", in ordine di arrivo assoluto; poi gli altri per categoria. " : "") + "La numerazione la decidete voi: i pettorali si salvano solo con il pulsante." }));
+    var da = el("input", { type: "number", min: "1", style: "width:90px", placeholder: "da n." });
+    card.appendChild(el("div", { class: "azioni" }, [el("span", { class: "lab", text: "Numera le barche senza pettorale, nell'ordine dell'elenco, a partire da" }), da,
+      el("button", { class: "sec", text: "Numera", onclick: function () {
+        var n = parseInt(da.value, 10); if (!n) return;
+        var usati = {}; tutti().forEach(function (x) { if (x !== "" && x != null) usati[x] = 1; });
+        bb.forEach(function (b) { var v = valore(b); if (v === "" || v == null) { while (usati[n]) n++; PETT_MOD[b.id] = n; usati[n] = 1; n++; } });
+        disegna();
+      } })]));
+    var tab = el("table"), corpo = el("tbody");
+    tab.appendChild(el("thead", {}, [el("tr", {}, [el("th", { text: "Pett." }), el("th", { text: GARA_P === "8" || GARA_P === "pr3" ? "Equipaggio" : "Atleta" }), el("th", { text: "Società" }), el("th", { text: "Categoria" }), GARA_P === "1x" ? el("th", { class: "nasc-mob", text: "Anno prec." }) : null])]));
+    tab.appendChild(corpo); card.appendChild(tab);
+    var area = el("div");
+    var salva = el("button", { text: "Salva pettorali", onclick: function () {
+      var lista = Object.keys(PETT_MOD).map(function (id) { return { barca_id: id, pettorale: PETT_MOD[id] }; });
+      if (!lista.length) { msg(area, "Nessuna modifica da salvare.", "att"); return; }
+      salva.disabled = true;
+      op("pettorali", { pettorali: lista }).then(function () {
+        lista.forEach(function (p) { D.atleti.forEach(function (a) { if (a.barca_id === p.barca_id) a.pettorale = p.pettorale; }); });
+        PETT_MOD = {}; salva.disabled = false; msg(area, "Pettorali salvati (" + lista.length + " barche)."); disegna();
+      }).catch(function (e) { salva.disabled = false; msg(area, e.message, "err"); });
+    } });
+    card.appendChild(el("div", { class: "azioni" }, [salva])); card.appendChild(area);
+    box.appendChild(card);
+
+    function valore(b) { return PETT_MOD.hasOwnProperty(b.id) ? PETT_MOD[b.id] : b.pettorale; }
+    function tutti() { return barche().filter(function (b) { return b.stato !== "annullata"; }).map(function (b) { return valore(b); }); }
+    function disegna() {
+      corpo.innerHTML = "";
+      var cont = {}; barche().filter(function (b) { return b.stato !== "annullata"; }).forEach(function (b) { var v = valore(b); if (v !== "" && v != null) cont[v] = (cont[v] || 0) + 1; });
+      bb.forEach(function (b) {
+        var v = valore(b), p = precedente(b);
+        var inp = el("input", { type: "number", min: "1", value: v === "" || v == null ? "" : v });
+        inp.addEventListener("change", function () { PETT_MOD[b.id] = this.value === "" ? "" : parseInt(this.value, 10); disegna(); });
+        var soc = {}; b.atleti.forEach(function (a) { soc[a.societa] = 1; });
+        corpo.appendChild(el("tr", { class: v !== "" && v != null && cont[v] > 1 ? "doppio" : "" }, [el("td", { class: "pett" }, [inp]),
+          el("td", {}, [el("b", { text: nomeBarca(b) }), el("div", { class: "lab", text: b.codice })]),
+          el("td", { text: Object.keys(soc).join(", ") }),
+          el("td", { text: catLabel(b.categoria) + (b.gara === "8" && SESSO8[b.sesso] ? " " + SESSO8[b.sesso] : "") }),
+          GARA_P === "1x" ? el("td", { class: "nasc-mob", text: p ? p.pos + "° (" + p.tempo + ")" : "" }) : null]));
+      });
+      var doppi = Object.keys(cont).filter(function (k) { return cont[k] > 1; });
+      salva.textContent = "Salva pettorali" + (Object.keys(PETT_MOD).length ? " (" + Object.keys(PETT_MOD).length + " modificati)" : "");
+      var vecchio = card.querySelector(".doppi"); if (vecchio) vecchio.remove();
+      if (doppi.length) card.insertBefore(el("div", { class: "msg err doppi", text: "Pettorali usati più volte (anche in gare diverse): " + doppi.join(", ") }), tab);
+    }
+    disegna();
+  }
+
+  // ---------- esportazioni ----------
+  function vEsporta() {
+    var box = $("#v-esporta"); box.innerHTML = "";
+    var imp = D.impostazioni;
+    // master FIC
+    var c1 = el("div", { class: "card" }, [el("h2", { text: "Master per la Federazione (.xls)" }),
+      el("p", { class: "lab", text: "Il file con gli iscritti nel formato della FIC (foglio " + OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine) + "). Servono i pettorali. I risultati si aggiungono dopo la gara con lo script genera_master_fic.py." })]);
+    var av = el("div");
+    c1.appendChild(el("button", { text: "Scarica il master FIC", onclick: function () {
+      av.innerHTML = "";
+      caricaXLSX().then(function (XLSX) {
+        var m = OLCMaster.costruisci(D.atleti, D.codgara, D.ecodici, D.emax);
+        var ws = XLSX.utils.aoa_to_sheet([m.colonne].concat(m.righe)), wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine));
+        var g = String(imp.data_gara).slice(0, 10).split("-");
+        XLSX.writeFile(wb, "Regata_" + g[0].slice(2) + g[1] + g[2] + "_OrtaLakeChallenge.xls", { bookType: "xls" });
+        av.appendChild(el("div", { class: "msg ok", text: "Scritte " + m.righe.length + " righe." }));
+        if (m.avvisi.length) av.appendChild(el("div", { class: "msg att avvisi" }, [el("b", { text: "Da controllare (" + m.avvisi.length + "):" }), el("ul", {}, m.avvisi.map(function (a) { return el("li", { text: a }); }))]));
+      }).catch(function (e) { av.appendChild(el("div", { class: "msg err", text: "Non riesco a creare il file: " + e.message })); });
+    } }));
+    c1.appendChild(av); box.appendChild(c1);
+
+    // elenco per l'accredito
+    var c2 = el("div", { class: "card" }, [el("h2", { text: "Elenco per l'accredito" }),
+      el("p", { class: "lab", text: "Per società: iscrizioni, barche con pettorale, atleti, quota e quanto resta da pagare. Da stampare o salvare in PDF." })]);
+    c2.appendChild(el("div", { class: "azioni" }, [el("button", { text: "Apri e stampa", onclick: stampaAccredito }), el("button", { class: "sec", text: "Scarica CSV", onclick: csvAccredito })]));
+    box.appendChild(c2);
+
+    // start list
+    var c3 = el("div", { class: "card" }, [el("h2", { text: "Start list" }), el("p", { class: "lab", text: "Per gara, in ordine di pettorale." })]);
+    var az = el("div", { class: "azioni" });
+    ORDINE_GARE.forEach(function (g) { az.appendChild(el("button", { class: "sec", text: GARE[g], onclick: function () { stampaStart(g); } })); });
+    az.appendChild(el("button", { text: "Tutte (CSV)", onclick: csvStart }));
+    c3.appendChild(az); box.appendChild(c3);
+
+    // dati completi
+    var c4 = el("div", { class: "card" }, [el("h2", { text: "Dati completi" }), el("p", { class: "lab", text: "La scheda Atleti in CSV (per classifiche, risultati e archivio) e le iscrizioni con i pagamenti." })]);
+    c4.appendChild(el("div", { class: "azioni" }, [el("button", { class: "sec", text: "Atleti (CSV)", onclick: csvAtleti }), el("button", { class: "sec", text: "Iscrizioni e pagamenti (CSV)", onclick: csvIscrizioni })]));
+    box.appendChild(c4);
+  }
+  function caricaXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise(function (ok, ko) {
+      var s = el("script", { src: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" });
+      s.onload = function () { ok(window.XLSX); }; s.onerror = function () { ko(new Error("libreria non raggiungibile")); };
+      document.head.appendChild(s);
+    });
+  }
+  function pagina(titolo, html) {
+    var w = window.open("", "_blank");
+    if (!w) { alert("Il browser ha bloccato la nuova finestra: consenti i popup per questa pagina."); return; }
+    w.document.write("<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><title>" + titolo + "</title><style>" +
+      "body{font:11pt/1.35 Arial,sans-serif;margin:14mm;color:#111}h1{font-size:15pt;margin:0 0 4px}h2{font-size:12pt;margin:16px 0 4px;border-bottom:2px solid #1f8a5e;color:#1f8a5e}" +
+      "table{border-collapse:collapse;width:100%;margin:4px 0 8px}td,th{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:9.5pt;color:#555}" +
+      ".i{break-inside:avoid;margin:6px 0 10px}.r{text-align:right}.p{color:#555;font-size:9.5pt}.no{color:#c0392b;font-weight:bold}.ok{color:#178052}" +
+      "@media print{.np{display:none}}</style></head><body><p class='np'><button onclick='print()'>Stampa / salva PDF</button></p>" + html + "</body></html>");
+    w.document.close();
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function iscrizioniAttive() { return D.iscrizioni.filter(function (i) { return i.stato !== "annullata"; }); }
+  function stampaAccredito() {
+    var per = {};
+    iscrizioniAttive().forEach(function (i) { (per[i.societa] = per[i.societa] || []).push(i); });
+    var html = "<h1>" + esc(D.impostazioni.titolo) + " – Accredito</h1><p class='p'>Aggiornato al " + dataOra(new Date().toISOString()) + "</p>";
+    Object.keys(per).sort().forEach(function (s) {
+      html += "<h2>" + esc(s) + "</h2>";
+      per[s].forEach(function (i) {
+        html += "<div class='i'><b>" + esc(i.codice) + "</b> – " + esc(i.ref_cognome + " " + i.ref_nome) + " · " + esc(i.telefono) +
+          " · quota " + euro(i.quota) + " · versati " + euro(i.versato) + " · " + (residuo(i) > 0 ? "<span class='no'>restano " + euro(residuo(i)) + "</span>" : "<span class='ok'>pagata</span>") +
+          "<table><tr><th>Pett.</th><th>Gara</th><th>Atleti</th></tr>";
+        barche().filter(function (b) { return b.codice === i.codice; }).sort(function (a, b) { return (a.pettorale || 9999) - (b.pettorale || 9999); }).forEach(function (b) {
+          html += "<tr><td>" + esc(b.pettorale) + "</td><td>" + esc(descrBarca(b)) + (b.equipaggio ? " «" + esc(b.equipaggio) + "»" : "") + "</td><td>" +
+            b.atleti.map(function (a) { return (b.gara === "8" || b.gara === "pr3" ? esc(a.posto) + " " : "") + esc(a.cognome + " " + a.nome); }).join(", ") + "</td></tr>";
+        });
+        html += "</table></div>";
+      });
+    });
+    pagina("Accredito", html);
+  }
+  function csvAccredito() {
+    var r = [["societa", "codice", "referente", "telefono", "email", "quota", "versato", "residuo", "pettorale", "gara", "categoria", "equipaggio", "atleti"]];
+    iscrizioniAttive().forEach(function (i) {
+      barche().filter(function (b) { return b.codice === i.codice; }).forEach(function (b) {
+        r.push([i.societa, i.codice, i.ref_cognome + " " + i.ref_nome, i.telefono, i.email, i.quota, i.versato, residuo(i), b.pettorale, GARE[b.gara], catLabel(b.categoria), b.equipaggio,
+          b.atleti.map(function (a) { return a.cognome + " " + a.nome; }).join(", ")]);
+      });
+    });
+    scarica("accredito_" + D.impostazioni.edizione + ".csv", csv(r));
+  }
+  function startBarche(g) {
+    return barche().filter(function (b) { return b.stato !== "annullata" && (!g || b.gara === g); })
+      .sort(function (a, b) { return ORDINE_GARE.indexOf(a.gara) - ORDINE_GARE.indexOf(b.gara) || (a.pettorale || 9999) - (b.pettorale || 9999); });
+  }
+  function stampaStart(g) {
+    var html = "<h1>" + esc(D.impostazioni.titolo) + " – Start list</h1><h2>" + esc(GARE[g]) + "</h2><table><tr><th>Pett.</th><th>" + (g === "8" || g === "pr3" ? "Equipaggio" : "Atleta") + "</th><th>Società</th><th>Categoria</th></tr>";
+    startBarche(g).forEach(function (b) {
+      var soc = {}; b.atleti.forEach(function (a) { soc[a.societa + (a.nazione !== "ITA" ? " (" + a.nazione + ")" : "")] = 1; });
+      var nome = b.gara === "8" || b.gara === "pr3" ? (b.equipaggio ? "«" + b.equipaggio + "» " : "") + b.atleti.map(function (a) { return a.posto + " " + a.cognome + " " + a.nome; }).join(", ") : b.atleti[0].cognome + " " + b.atleti[0].nome;
+      html += "<tr><td>" + esc(b.pettorale) + "</td><td>" + esc(nome) + "</td><td>" + esc(Object.keys(soc).join(", ")) + "</td><td>" + esc(catLabel(b.categoria) + (b.gara === "8" && SESSO8[b.sesso] ? " " + SESSO8[b.sesso] : "")) + "</td></tr>";
+    });
+    pagina("Start list " + GARE[g], html + "</table>");
+  }
+  function csvStart() {
+    var r = [["gara", "pettorale", "equipaggio", "posto", "cognome", "nome", "societa", "nazione", "categoria", "sesso"]];
+    startBarche("").forEach(function (b) { b.atleti.forEach(function (a) { r.push([GARE[b.gara], b.pettorale, b.equipaggio, a.posto, a.cognome, a.nome, a.societa, a.nazione, catLabel(b.categoria), b.gara === "8" ? b.sesso : a.sesso]); }); });
+    scarica("start_list_" + D.impostazioni.edizione + ".csv", csv(r));
+  }
+  function csvAtleti() {
+    var k = ["codice", "barca_id", "gara", "equipaggio", "categoria", "barca", "sesso_equipaggio", "posto", "cognome", "nome", "sesso", "nascita", "anno", "societa", "cod_societa", "nazione", "tessera", "da_verificare", "senior", "minorenne", "pettorale", "stato"];
+    scarica("atleti_" + D.impostazioni.edizione + ".csv", csv([k].concat(D.atleti.map(function (a) { return k.map(function (x) { return a[x]; }); }))));
+  }
+  function csvIscrizioni() {
+    var k = ["codice", "stato", "creata", "ref_cognome", "ref_nome", "email", "telefono", "societa", "nazione", "quota", "versato", "note"];
+    scarica("iscrizioni_" + D.impostazioni.edizione + ".csv", csv([k.concat(["residuo", "ricevute"])].concat(D.iscrizioni.map(function (i) { return k.map(function (x) { return i[x]; }).concat([residuo(i), i.ricevute.map(function (r) { return r.url; }).join(" ")]); }))));
+  }
+
+  // ---------- avvio ----------
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!API) { $("#login-msg").appendChild(el("div", { class: "msg err", text: "Manca l'indirizzo dello script (config.js)." })); return; }
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.addEventListener("click", function () { mostra(b.dataset.t); }); });
+    $("#entra").addEventListener("click", function () { var p = $("#pw").value; if (p) entra(p); });
+    $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#entra").click(); });
+    $("#esci").addEventListener("click", esci);
+    $("#aggiorna").addEventListener("click", function () { ricarica().catch(function (e) { alert(e.message); }); });
+    window.addEventListener("beforeunload", function (e) { if (Object.keys(PETT_MOD).length) { e.preventDefault(); e.returnValue = ""; } });
+    var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {}
+    if (k) { $("#login").hidden = true; entra(k); }
+  });
+})();

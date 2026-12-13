@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orta Lake Challenge – Gestione iscrizioni</title>
+<style>
+  :root { --verde:#1f8a5e; --verde2:#178052; --acqua:#e9f6ef; --bordo:#d5dde3; --testo:#1b2530; --tenue:#5b6b66; --rosso:#c0392b; --giallo:#fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--testo); background:#f3f6f4; }
+  header { background:#fff; border-bottom: 5px solid var(--verde); padding: 10px 14px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .head img { height: 46px; }
+  .head h1 { font-size: 1.15rem; margin:0; }
+  .head .sub { color: var(--tenue); font-size:.9rem; }
+  .head .spazio { flex:1; }
+  nav.tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  nav.tabs button { border:1px solid var(--bordo); background:#fff; color: var(--testo); border-radius:18px; padding:6px 14px; font: inherit; cursor:pointer; }
+  nav.tabs button.on { background: var(--verde); color:#fff; border-color: var(--verde); font-weight:600; }
+  main { padding: 12px 12px 60px; }
+  .card { background:#fff; border:1px solid var(--bordo); border-radius:12px; padding:14px 16px; margin: 0 0 12px; }
+  h2 { font-size:1.05rem; margin: 0 0 10px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap:10px; }
+  .num { font-size: 1.6rem; font-weight:700; }
+  .lab { color: var(--tenue); font-size:.88rem; }
+  .bar { height: 8px; background:#e6ece9; border-radius:4px; overflow:hidden; margin-top:6px; }
+  .bar i { display:block; height:100%; background: var(--verde); }
+  .bar i.over { background: var(--rosso); }
+  button, .btn { font: inherit; border-radius:8px; border:1px solid var(--verde); background: var(--verde); color:#fff; padding:7px 13px; cursor:pointer; text-decoration:none; display:inline-block; }
+  button.sec, .btn.sec { background:#fff; color: var(--verde); }
+  button.rosso { background:#fff; color: var(--rosso); border-color: var(--rosso); }
+  button:disabled { opacity:.5; cursor: default; }
+  input, select, textarea { font: inherit; border:1px solid #c5d0cb; border-radius:8px; padding:7px 9px; background:#fff; }
+  input[type=checkbox] { width:auto; }
+  .filtri { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .filtri input[type=search] { flex: 1 1 220px; }
+  .chip { border:1px solid var(--bordo); background:#fff; color: var(--testo); border-radius:16px; padding:5px 11px; font-size:.9rem; }
+  .chip.on { background: var(--acqua); border-color: var(--verde); color: var(--verde2); font-weight:600; }
+  .isc { border:1px solid var(--bordo); border-radius:10px; background:#fff; margin-bottom:8px; }
+  .isc > .riga { display:flex; gap:10px; align-items:center; padding:10px 12px; cursor:pointer; flex-wrap:wrap; }
+  .isc .cod { font-weight:700; font-variant-numeric: tabular-nums; }
+  .isc .chi { flex: 1 1 220px; }
+  .isc .chi small { color: var(--tenue); display:block; }
+  .badge { font-size:.78rem; border-radius:10px; padding:2px 8px; background:#eef2f0; color: var(--tenue); white-space:nowrap; }
+  .badge.ok { background:#dff3e8; color: var(--verde2); }
+  .badge.no { background:#fde3e0; color: var(--rosso); }
+  .badge.att { background: var(--giallo); color:#8a6100; }
+  .dett { border-top:1px solid var(--bordo); padding: 12px; display:none; }
+  .isc.aperta .dett { display:block; }
+  .dett h3 { font-size:.95rem; margin: 12px 0 6px; }
+  .dett h3:first-child { margin-top:0; }
+  .barca { background:#f8faf9; border:1px solid #e3e9e6; border-radius:8px; padding:8px 10px; margin-bottom:6px; }
+  .barca ul { margin: 4px 0 0; padding-left: 18px; }
+  .verifica { color:#8a6100; background: var(--giallo); border-radius:6px; padding:0 5px; font-size:.85rem; }
+  .azioni { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .pag { display:grid; grid-template-columns: auto 1fr; gap:6px 10px; align-items:center; max-width:520px; }
+  .pag textarea { min-height: 54px; }
+  .reg { font-size:.85rem; color: var(--tenue); margin:0; padding-left:18px; }
+  table { border-collapse: collapse; width:100%; }
+  th, td { text-align:left; padding:6px 6px; border-bottom:1px solid #e6ece9; vertical-align: top; }
+  th { font-size:.85rem; color: var(--tenue); font-weight:600; }
+  td.pett input { width: 74px; }
+  tr.doppio td.pett input { border-color: var(--rosso); background:#fde3e0; }
+  .msg { padding:8px 12px; border-radius:8px; margin: 8px 0; }
+  .msg.ok { background:#dff3e8; color: var(--verde2); }
+  .msg.err { background:#fde3e0; color: var(--rosso); }
+  .msg.att { background: var(--giallo); color:#8a6100; }
+  .avvisi { max-height: 260px; overflow:auto; font-size:.88rem; }
+  .vuoto { color: var(--tenue); font-style: italic; }
+  #login { max-width: 420px; margin: 40px auto; }
+  #login input { width:100%; margin: 8px 0; }
+  [hidden] { display:none !important; }
+  @media (max-width: 600px) {
+    body { font-size: 14px; }
+    .head img { height: 38px; }
+    td, th { padding: 5px 4px; }
+    .nasc-mob { display:none; }
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="head">
+    <img src="logo-olc.png" alt="Orta Lake Challenge">
+    <div><h1>Gestione iscrizioni</h1><div class="sub" id="sub">Orta Lake Challenge</div></div>
+    <div class="spazio"></div>
+    <button class="sec" id="aggiorna" hidden>Aggiorna</button>
+    <button class="sec" id="esci" hidden>Esci</button>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-t="cruscotto" class="on">Cruscotto</button>
+    <button data-t="iscrizioni">Iscrizioni</button>
+    <button data-t="pettorali">Pettorali</button>
+    <button data-t="esporta">Esportazioni</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="card" id="login">
+    <h2>Accesso organizzatori</h2>
+    <p class="lab">Scrivi la password del portale (si imposta dal menu OLC del Foglio).</p>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Password">
+    <p class="lab">Su questo dispositivo resterai dentro finché non premi «Esci»: usalo solo su dispositivi tuoi.</p>
+    <div style="margin-top:10px"><button id="entra">Entra</button></div>
+    <div id="login-msg"></div>
+  </section>
+  <section id="v-cruscotto" hidden></section>
+  <section id="v-iscrizioni" hidden></section>
+  <section id="v-pettorali" hidden></section>
+  <section id="v-esporta" hidden></section>
+</main>
+<script src="config.js"></script>
+<script src="master.js"></script>
+<script src="gestione.js"></script>
+</body>
+</html>

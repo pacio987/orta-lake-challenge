@@ -5,7 +5,7 @@
   "use strict";
   // In produzione: incollare qui l'indirizzo della web app (oppure lasciarlo in config.js come window.OLC_API)
   var API = window.OLC_API || "";
-  var CFG = null, LANG = "it", EDIT = null, CREATED = null;
+  var CFG = null, LANG = "it", EDIT = null, CREATED = null, ORG = null;
   var S = { ref: { cognome: "", nome: "", email: "", telefono: "", club: club0() }, entries: [], decl: {}, ricevute: [] };
   var uid = 0;
 
@@ -438,6 +438,9 @@
     if (CFG.segnaposto) ban.appendChild(el("div", { class: "banner warn", text: "Date e quote provvisorie (Bando 2026) – da aggiornare per il 2027." }));
     ban.appendChild(el("div", { class: "banner", text: T("closes", { d: fmtDate(CFG.chiusura), r: fmtDate(CFG.data_limite_ridotta) }) }));
     if (EDIT) ban.appendChild(el("div", { class: "banner ok", text: T("edit_mode", { c: EDIT.codice }) }));
+    if (ORG && EDIT) ban.appendChild(el("div", { class: "banner warn" }, [
+      el("b", { text: "Modalità organizzatore. " }), "Le modifiche vengono registrate come fatte dall'organizzazione e si possono salvare anche dopo la chiusura delle iscrizioni.",
+      el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: ORG.mail, onchange: function () { ORG.mail = this.checked; } }), "Invia la mail di conferma al referente"])]));
     $("#intro").textContent = T("intro"); $("#official").textContent = T("official_note");
     $("#docs").textContent = T("docs"); $("#docs").href = CFG.bando_url;
     $("#h-ref").textContent = T("sec_ref"); $("#ref-hint").textContent = T("ref_hint");
@@ -492,7 +495,9 @@
       return;
     }
     btn.disabled = true; btn.textContent = T("sending");
-    fetch(API, { method: "POST", body: JSON.stringify({ azione: EDIT ? "modifica" : "nuova", dati: data }) })
+    var corpo = { azione: EDIT ? "modifica" : "nuova", dati: data };
+    if (ORG && EDIT) { corpo.chiave = ORG.key; corpo.nomail = !ORG.mail; }
+    fetch(API, { method: "POST", body: JSON.stringify(corpo) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         btn.disabled = false; btn.textContent = EDIT ? T("save") : T("submit");
@@ -551,6 +556,7 @@
     var nav = (navigator.language || "it").slice(0, 2).toLowerCase();
     LANG = saved || (I18N[nav] ? nav : "en");
     var q = new URLSearchParams(location.search); if (q.get("lang") && I18N[q.get("lang")]) LANG = q.get("lang");
+    if (q.get("org") === "1") { var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {} if (k) ORG = { key: k, mail: false }; }
     var cfgP = API ? fetch(API + "?azione=config").then(function (r) { return r.json(); }) : Promise.resolve(window.CONFIG_DEMO);
     cfgP.then(function (c) {
       CFG = c;
@@ -559,7 +565,7 @@
     }).then(function () {
       var closed = new Date() > new Date(CFG.chiusura);
       renderAll();
-      if (closed) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); }
+      if (closed && !(ORG && EDIT)) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); }
       $("#receipt").addEventListener("change", onReceipt);
       $("#submit").addEventListener("click", submit);
     }).catch(function () { document.body.appendChild(el("p", { class: "msg big", text: T("err_net") })); });
