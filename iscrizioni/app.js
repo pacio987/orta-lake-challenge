@@ -35,6 +35,12 @@
   function club0() { return { tipo: "ITA", codice: "", nome: "", nazione: "" }; }
   function ath0(useRef) { return { cognome: "", nome: "", sesso: "", nascita: "", solo_anno: false, anno: "", tessera: "", stessa_soc: useRef !== false, club: club0(), senior: false, noleggio: false }; }
   function fmtDate(iso) { if (!iso) return ""; var d = iso.slice(0, 10).split("-"); return d[2] + "/" + d[1] + "/" + d[0]; }
+  // Termine per chiedere il singolo a noleggio: dal Foglio, altrimenti 15 giorni prima della chiusura (come nel Bando).
+  function dataNoleggio() {
+    if (CFG.noleggio_entro) return String(CFG.noleggio_entro).slice(0, 10);
+    var d = new Date(String(CFG.chiusura).slice(0, 10) + "T12:00:00"); d.setDate(d.getDate() - 15);
+    return d.toISOString().slice(0, 10);
+  }
   function euro(n) { return n.toLocaleString(LANG === "en" ? "en-GB" : LANG, { minimumFractionDigits: 0 }) + " €"; }
 
   // ---------- regole ----------
@@ -320,9 +326,9 @@
       }
       if (race === "1x") {
         b.appendChild(el("hr", { class: "sep" }));
-        b.appendChild(el("div", { class: "rentbox" }, [
-          el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: a.noleggio, onchange: function () { a.noleggio = this.checked; refresh(); } }), T("rent")]),
-          el("small", { text: T("rent_hint") })]));
+        var mailNol = CFG.email_noleggio || "stebasa@gmail.com";
+        var parti = T("rent_note", { e: "\u0000", d: fmtDate(dataNoleggio()) }).split("\u0000");
+        b.appendChild(el("p", { class: "rentnote" }, [parti[0], el("a", { href: "mailto:" + mailNol, text: mailNol }), parti[1] || ""]));
       }
     }
     return b;
