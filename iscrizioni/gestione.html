@@ -63,6 +63,18 @@
   th { font-size:.85rem; color: var(--tenue); font-weight:600; }
   td.pett input { width: 74px; }
   tr.doppio td.pett input { border-color: var(--rosso); background:#fde3e0; }
+  .al-testa { position: sticky; top: 0; z-index: 5; background:#fff; padding: 8px 0 4px; }
+  .al-riga { display:flex; gap:8px; flex-wrap:wrap; }
+  #al-in { flex:1; min-width: 240px; font: 600 1.25rem ui-monospace, Consolas, monospace; padding: 10px 12px; border:2px solid var(--verde); border-radius:8px; }
+  .al-info { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:6px; color: var(--tenue); font-size:.9rem; align-items:center; }
+  .al-aiuto { margin: 6px 0 10px; font-size:.9rem; } .al-aiuto ul { margin:6px 0; padding-left: 20px; }
+  #al-tab input { width: 92px; font: inherit; padding:4px 6px; border:1px solid var(--bordo); border-radius:6px; }
+  #al-tab td:nth-child(2) input { width: 64px; font-weight:700; }
+  .al-pos { font-weight:700; white-space:nowrap; }
+  .al-az { white-space:nowrap; }
+  button.mini { padding: 3px 8px; font-size:.85rem; }
+  tr.al-ign td { background:#fff4d6; } tr.al-vuoto td { background:#f6f8f7; } tr.al-err td { background:#fde3e0; }
+  tr.al-ultima td { box-shadow: inset 0 2px 0 var(--verde), inset 0 -2px 0 var(--verde); }
   .scorri { overflow-x:auto; }
   .numeri { display:flex; flex-wrap:wrap; gap:6px 26px; }
   .numeri .num { font-size:1.6rem; }
@@ -124,6 +136,7 @@
 </main>
 <script src="config.js"></script>
 <script src="master.js"></script>
+<script src="arrivi-live.js"></script>
 <script src="risultati-portale.js"></script>
 <script src="gestione.js"></script>
 </body>

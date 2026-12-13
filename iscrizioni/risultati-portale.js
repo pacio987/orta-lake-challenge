@@ -77,9 +77,21 @@
     if (GARA === "trofei") { vTrofei(corpo); return; }
     var lista = (R.risultati[GARA] || []);
     corpo.appendChild(cardSito());
-    if (GARA === "8") corpo.appendChild(cardCrono(lista));
-    else corpo.appendChild(cardImporta(lista));
-    corpo.appendChild(cardTabella(lista));
+    if (GARA === "8") { corpo.appendChild(cardCrono(lista)); corpo.appendChild(cardTabella(lista)); }
+    else if (lista.some(function (x) { return x.fonte === "FICr"; })) {
+      corpo.appendChild(P.el("div", { class: "msg att" }, ["Classifica importata dalla FICr: è questa che conta, la trascrizione live è messa da parte. ",
+        P.el("button", { class: "sec mini", text: "Elimina l'importazione e torna alla trascrizione live", onclick: function () {
+          if (!confirm("Eliminare i risultati importati dalla FICr per " + GARE[GARA] + "? Tornerà a valere la trascrizione live.")) return;
+          P.op("salva_risultati", { gara: GARA, sostituisci: true, righe: [] }).then(function () { return carica(); }).then(function () { disegna($c()); });
+        } })]));
+      corpo.appendChild(cardImporta(lista)); corpo.appendChild(cardTabella(lista));
+    } else {
+      var live = P.el("div", { class: "card" }, [P.el("h2", { text: "Trascrizione live – " + GARE[GARA] }),
+        P.el("p", { class: "lab", text: "Si copiano i dati ufficiali man mano che arrivano: ordine d'arrivo e numeri dai giudici, tempi dalla FICr. Ogni modifica si salva da sola ed è subito nella classifica live (se è visibile sul sito)." })]);
+      var dentro = P.el("div"); live.appendChild(dentro); corpo.appendChild(live);
+      OLCArriviLive.apri(dentro, GARA, lista, function () { carica().catch(function () {}); }).catch(function (e) { dentro.innerHTML = ""; dentro.appendChild(P.el("div", { class: "msg err", text: e.message })); });
+      corpo.appendChild(cardImporta(lista));
+    }
     corpo.appendChild(cardEsporta());
   }
 
@@ -186,6 +198,7 @@
   function cardImporta(lista) {
     var card = P.el("div", { class: "card" });
     card.appendChild(P.el("h2", { text: "Importa i risultati della FICr" }));
+    card.appendChild(P.el("p", { class: "lab", text: "Quando avete il file ufficiale della FICr. L'importazione sostituisce la trascrizione live, che resta comunque salvata." }));
     card.appendChild(P.el("p", { class: "lab", text: "Copiate la classifica dal file della FICr (Excel, PDF o pagina web) e incollatela qui, una riga per barca, nell'ordine d'arrivo. Servono il pettorale e il tempo; chi non è arrivato può avere DNS, DNF o DSQ (vanno bene anche RIT, NP, SQ)." }));
     var ta = P.el("textarea", { rows: "8", style: "width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.85rem", placeholder: "1\t101\tROSSI MARIO\tCANOTTIERI LAGO D'ORTA\t24:31.45\n2\t117\t…" });
     if (IMP && IMP.testo) ta.value = IMP.testo;
@@ -286,6 +299,7 @@
     var h = "<h1>" + P.esc(D().impostazioni.titolo) + " – " + P.esc(GARE[g]) + "</h1><p class='p'>Classifica " + (R.definitivi.indexOf(g) >= 0 ? "definitiva" : "provvisoria") + " al " + new Date().toLocaleString("it-IT") + "</p>" +
       "<table><tr><th>Pos.</th>" + (g === "1000" ? "<th>Pos. cat.</th>" : "") + "<th>Pett.</th><th>" + (otto || g === "pr3" ? "Equipaggio" : "Atleta") + "</th><th>Società</th><th>Categoria</th><th class='r'>Tempo</th></tr>";
     lista.forEach(function (x) {
+      if (x.libero) { h += "<tr><td>" + x.pos_assoluta + "</td>" + (g === "1000" ? "<td></td>" : "") + "<td></td><td colspan='3'><i>" + P.esc(x.nome) + "</i></td><td class='r'>" + (x.tempo_ms != null ? fmt(x.tempo_ms, true) : "") + "</td></tr>"; return; }
       h += "<tr><td>" + (x.pos_assoluta || "") + "</td>" + (g === "1000" ? "<td>" + (x.pos_categoria || "") + "</td>" : "") + "<td>" + x.p + "</td><td><b>" + P.esc(x.nome) + "</b>" +
         (otto || g === "pr3" ? "<div class='p'>" + P.esc((x.atleti || []).join(", ")) + "</div>" : "") + "</td><td>" + P.esc(x.societa) + "</td><td>" + P.esc(catSesso(x)) + "</td><td class='r'>" +
         (x.stato || (x.tempo_ms != null ? fmt(x.tempo_ms, !otto) + (x.penalita_s ? " <span class='p'>(+" + x.penalita_s + " s)</span>" : "") : "")) + "</td></tr>";
@@ -305,7 +319,7 @@
     function rank(c) { return /^M[A-M]$/.test(c) ? 4 + "ABCDEFGHIJKLM".indexOf(c.charAt(1)) : (RANK[c] || 99); }
     function soc(a) { return a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : ""); }
     [["1x", "arrivi_1x"], ["1000", "arrivi_1000"]].forEach(function (z) {
-      (R.risultati[z[0]] || []).filter(function (x) { return x.tempo_ms != null; }).forEach(function (x) {
+      (R.risultati[z[0]] || []).filter(function (x) { return x.tempo_ms != null && !x.libero; }).forEach(function (x) {
         var a = at.filter(function (q) { return q.gara === z[0] && Number(q.pettorale) === x.p; })[0] || {};
         o[z[1]].push({ pettorale: x.p, atleta: titolo(a.cognome) + " " + titolo(a.nome), societa: soc(a), bandiera: bandiera(a.nazione || "ITA"), categoria: P.catLabel(x.categoria),
           genere: x.sesso, categoria_rank: rank(x.categoria), tempo: fmt(Math.floor(x.tempo_ms / 100) * 100), pos_assoluta: x.pos_assoluta, pos_categoria: x.pos_categoria });
@@ -327,13 +341,13 @@
   var ORD = ["Primo", "Secondo", "Terzo"], ORD_F = ["Prima", "Seconda", "Terza"];
   function trofei() {
     var anno = Number(D().impostazioni.edizione), T = { anno: anno, aggiornato: new Date().toLocaleString("it-IT"), otto: [], singoli: [] };
-    var eq = (R.risultati["8"] || []).filter(function (x) { return x.pos_assoluta; });
+    var eq = (R.risultati["8"] || []).filter(function (x) { return x.pos_assoluta && !x.libero; });
     function e8(x) { return { equipaggio: x.nome, societa: x.societa, tempo: fmt(x.tempo_ms), categoria: P.catLabel(x.categoria) }; }
     if (eq.length) {
       T.otto.push({ trofeo: "Trofeo DI-BI", criterio: "Primo equipaggio assoluto", vincitori: [e8(eq[0])] });
       T.otto.push({ trofeo: "Trofeo FRANCO FORNARA", criterio: "Primo equipaggio della categoria Master", vincitori: eq.filter(function (x) { return x.categoria === "VT"; }).slice(0, 1).map(e8) });
     }
-    var s = (R.risultati["1x"] || []).filter(function (x) { return x.pos_assoluta; });
+    var s = (R.risultati["1x"] || []).filter(function (x) { return x.pos_assoluta && !x.libero; });
     function at(x, posto) { var v = { nome: x.nome, societa: x.societa, tempo: fmt(Math.floor(x.tempo_ms / 100) * 100), categoria: P.catLabel(x.categoria), pos_assoluta: x.pos_assoluta }; if (posto) v.posto = posto; return v; }
     if (s.length) {
       var M = s.filter(function (x) { return x.sesso === "M"; }), F = s.filter(function (x) { return x.sesso === "F"; });
@@ -396,12 +410,12 @@
   }
 
   window.OLCRisultati = {
-    init: function (portale) { P = portale; },
+    init: function (portale) { P = portale; if (window.OLCArriviLive) OLCArriviLive.init({ op: portale.op, el: portale.el, fmt: fmt, leggiTempo: leggiTempo, catSesso: catSesso }); },
     vista: vista, ferma: fermaAuto,
     perMaster: function () {   // risultati nel formato di OLCMaster.costruisci, in ordine di classifica
       return carica().then(function () {
         var o = {}, c = 0;
-        ORDINE.forEach(function (g) { (R.risultati[g] || []).forEach(function (x) { if (x.tempo_ms != null || x.stato) { c++; (o[g] = o[g] || []).push({ p: x.p, tempo_ms: x.tempo_ms, stato: x.stato }); } }); });
+        ORDINE.forEach(function (g) { (R.risultati[g] || []).forEach(function (x) { if (!x.libero && (x.tempo_ms != null || x.stato)) { c++; (o[g] = o[g] || []).push({ p: x.p, tempo_ms: x.tempo_ms, stato: x.stato }); } }); });
         return c ? o : null;
       });
     },
