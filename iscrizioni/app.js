@@ -442,7 +442,8 @@
     r.appendChild(el("div", { class: "lab", text: T("ref_club") })); r.appendChild(clubWidget(S.ref.club, "ref.club"));
     $("#h-entries").textContent = T("sec_entries");
     var add = $("#add"); add.innerHTML = "";
-    [["1x", "add_1x"], ["1000", "add_1000"], ["8", "add_8"], ["pr3", "add_pr3"]].forEach(function (b) { add.appendChild(el("button", { type: "button", class: "add", text: T(b[1]), onclick: function () { addEntry(b[0]); } })); });
+    // in ordine di uso: singoli e otto in grande, giovanili e PR3ii più piccoli
+    [["1x", "add_1x", "big"], ["8", "add_8", "big"], ["1000", "add_1000", "small"], ["pr3", "add_pr3", "small"]].forEach(function (b) { add.appendChild(el("button", { type: "button", class: "add " + b[2], text: T(b[1]).replace(/(\d) m\b/g, "$1\u00a0m").replace(/^\+ /, "+\u00a0"), onclick: function () { addEntry(b[0]); } })); });
     $("#h-sum").textContent = T("sec_sum"); $("#h-decl").textContent = T("sec_decl");
     $("#l-receipt").textContent = T("receipt"); $("#s-receipt").textContent = T("receipt_later"); renderReceipts();
     $("#submit").textContent = EDIT ? T("save") : T("submit");

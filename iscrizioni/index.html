@@ -49,8 +49,10 @@
   .cat { background: var(--acqua); border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size:.92rem; }
   .entry-h { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
   .lnk { background:none; border:none; color: var(--blu2); text-decoration: underline; cursor:pointer; padding: 6px 0; font: inherit; font-size:.9rem; }
-  #add { display:flex; flex-wrap:wrap; gap:8px; }
-  .add { flex: 1 1 180px; padding: 12px; border: 2px dashed var(--blu); color: var(--blu); background:#fff; border-radius:10px; font-weight:600; cursor:pointer; font: inherit; }
+  #add { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  .add { padding: 12px; border: 2px dashed var(--blu); color: var(--blu); background:#fff; border-radius:10px; cursor:pointer; font: inherit; font-weight:600; }
+  .add.big { padding: 18px 10px; font-size: 1.1rem; font-weight:700; border-style: solid; }
+  .add.small { padding: 8px 10px; font-size: .9rem; font-weight:500; border-width: 1px; }
   .add:hover { background: var(--acqua); }
   table.sum { width:100%; border-collapse: collapse; }
   table.sum td { padding: 7px 4px; border-bottom: 1px solid var(--bordo); vertical-align: top; }
