@@ -112,6 +112,9 @@
       P.el("div", { class: "numeri" }, [num("Con pettorale", lista.length), num("Partiti", part), num("In acqua", acqua), num("Arrivati", arr)]),
       P.el("p", { class: "lab", text: "I tempi arrivano dai telefoni del cronometro (partenza e arrivo). Questa pagina si aggiorna da sola ogni 10 secondi, finché non state modificando qualcosa." }),
       P.el("div", { class: "azioni" }, [P.el("a", { class: "btn sec", href: u, target: "_blank", rel: "noopener", text: "Apri il cronometro" })])]);
+    var lib = R.arrivi_liberi || [];
+    if (lib.length) c.appendChild(P.el("div", { class: "msg att", text: "Arrivi registrati senza pettorale: " + lib.map(function (x) { return ora(x.t); }).join(", ") + ". Assegnate il numero dal cronometro («Arrivi da assegnare»)." }));
+    if ((R.arrivi_doppi || []).length) c.appendChild(P.el("div", { class: "msg err", text: "Pettorali con più arrivi (vale il primo): " + R.arrivi_doppi.join(", ") + ". Correggete dal cronometro con «Cambia n°»." }));
     if (senza.length) c.appendChild(P.el("div", { class: "msg att", text: "Arrivati senza partenza registrata: " + senza.map(function (x) { return x.p; }).join(", ") + ". Scrivete il tempo a mano o controllate il cronometro di riserva." }));
     return c;
   }

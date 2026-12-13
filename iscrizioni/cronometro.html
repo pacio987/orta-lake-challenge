@@ -56,6 +56,10 @@ section{display:flex;flex-direction:column;gap:10px}
 .tm{font:600 1.7rem/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .run .tm{color:var(--go)}
 .mini{font:500 .8rem var(--body);padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;min-height:34px}
+.pin{font:600 1.1rem var(--display);width:5.2em;padding:6px 8px;border-radius:6px;border:2px solid var(--warn);background:var(--bg);color:var(--fg);margin-right:6px;font-variant-numeric:tabular-nums}
+.run.libero{border-color:var(--warn);background:var(--warn-bg)}
+.run.libero .num{color:var(--warn)}
+.sugg{color:var(--muted);font-size:.85rem}
 .mini.arm{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .seg button{font:500 .85rem var(--body);padding:6px 12px;border:0;background:var(--surface);color:var(--muted);cursor:pointer}
@@ -76,7 +80,9 @@ td.t{font:600 1.15rem var(--display)} td.r{text-align:right}
 #login input,#login select{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);margin:6px 0 12px}
 #login button{font:600 1.1rem var(--display);width:100%;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
 [hidden]{display:none!important}
-@media (max-width:460px){.run{grid-template-columns:auto 1fr auto}.run .act{grid-column:1/-1;justify-self:end}#pett{font-size:2.8rem}}
+#doppi:empty{display:none}
+.solomob{display:none}
+@media (max-width:460px){table{min-width:0}.arr{display:none}.solomob{display:inline}th:first-child,td:first-child{display:none}td,th{padding:7px 6px}td .mini{padding:6px 8px}.run{grid-template-columns:auto 1fr auto}.run .act{grid-column:1/-1;justify-self:end}#pett{font-size:2.8rem}}
 </style>
 </head>
 <body>
@@ -109,8 +115,14 @@ td.t{font:600 1.15rem var(--display)} td.r{text-align:right}
       <button class="big" id="stop" type="button">STOP</button>
     </div>
     <div class="msg" id="msg" aria-live="polite"></div>
-    <p class="hint">Invio fa l'azione giusta da solo: START se l'equipaggio non è partito, STOP se è in acqua. Più pettorali insieme: 5 6 7.</p>
+    <div class="msg ko" id="doppi"></div>
+    <p class="hint">All'arrivo premi STOP subito, anche senza pettorale: il tempo è registrato e il numero si aggiunge dopo in «Arrivi da assegnare». Invio fa l'azione giusta da solo (START se l'equipaggio non è partito, STOP se è in acqua). Più pettorali insieme: 5 6 7.</p>
   </div>
+
+  <section id="secLiberi" hidden>
+    <div class="sechead"><h2>Arrivi da assegnare</h2><span class="count" id="cLib"></span></div>
+    <div id="liberi"></div>
+  </section>
 
   <section>
     <div class="sechead"><h2>In gara</h2><span class="count" id="cRun"></span></div>
@@ -194,18 +206,39 @@ async function sincronizza() {
   } catch (e) { ULTIMO_KO = Date.now(); /* senza rete: si riprova */ }
   finally { INVIO = false; statoBar(); }
 }
+let LIBERI = [], DOPPI = [], MARK = {};   // arrivi senza pettorale, pettorali con più arrivi, id dell'arrivo di ogni pettorale
 function calcola() {
   const tutti = new Map(); EVS.forEach(e => tutti.set(e.id, e)); CODA.forEach(e => tutti.set(e.id, e));
-  S = {}; E = {};
-  [...tutti.values()].sort((a, b) => a.t - b.t).forEach(e => {
-    if (e.tipo === "s") S[e.p] = e.t; else if (e.tipo === "e") E[e.p] = e.t;
-    else if (e.tipo === "xs") delete S[e.p]; else if (e.tipo === "xe") delete E[e.p];
+  const ev = [...tutti.values()].sort((a, b) => a.t - b.t), A = {}, ordine = [];
+  S = {}; E = {}; MARK = {}; LIBERI = []; const dd = {};
+  ev.forEach(e => {
+    if (e.tipo === "s") S[e.p] = e.t; else if (e.tipo === "xs") delete S[e.p];
+    else if (e.tipo === "a" || e.tipo === "e") { A[e.id] = { id: e.id, t: e.t, p: +e.p || 0 }; ordine.push(e.id); }
+    else if (e.tipo === "xe") ordine.forEach(k => { if (A[k] && A[k].p === e.p) { A[k].p = 0; A[k].tolto = 1; } });
   });
+  ev.forEach(e => { if (e.tipo === "ap" && A[e.rif]) A[e.rif].p = +e.p || 0; });
+  ev.forEach(e => { if (e.tipo === "xa" && A[e.rif]) delete A[e.rif]; });
+  ordine.forEach(k => {
+    const a = A[k]; if (!a || (a.tolto && !a.p)) return;
+    if (!a.p) { LIBERI.push(a); return; }
+    if (E[a.p] != null) { dd[a.p] = 1; return; }
+    E[a.p] = a.t; MARK[a.p] = a.id;
+  });
+  DOPPI = Object.keys(dd).map(Number);
 }
-function evento(tipo, p, t) {
-  CODA.push({ id: uid(), tipo, p: +p, t: t || adesso(), d: DISP, off: OFF }); ls.set(LQ, CODA);
+function evento(tipo, p, t, rif) {
+  const e = { id: uid(), tipo, p: +p || 0, t: t || adesso(), d: DISP, off: OFF }; if (rif) e.rif = rif;
+  CODA.push(e); ls.set(LQ, CODA);
   calcola(); render(); setTimeout(sincronizza, 50);
+  return e;
 }
+/** Dà il pettorale p all'arrivo rif (p = 0: lo rimette tra gli arrivi da assegnare). Se p aveva già un arrivo, quello torna da assegnare. */
+function assegna(rif, p) {
+  const t = adesso();
+  if (p && MARK[p] && MARK[p] !== rif) evento("ap", 0, t, MARK[p]);
+  evento("ap", p, t + 1, rif);
+}
+function hmsd(ms) { return hms(ms) + "," + Math.floor((ms % 1000) / 100); }
 
 /* ---- barra di stato ---- */
 function statoBar() {
@@ -240,9 +273,19 @@ function doStart() {
   fatto(ok, bad, "Partiti", t);
 }
 function doStop() {
-  const ps = parse(); if (!ps.length) return flash("Scrivi prima il pettorale.", false);
-  const t = adesso(), ok = [], bad = [];
-  ps.forEach(p => { if (!BY[p]) bad.push(p + " non esiste"); else if (E[p] != null) bad.push(p + " è già arrivato"); else { evento("e", p, t); ok.push(p); } });
+  // il tempo si registra SEMPRE: se il pettorale manca o non va bene, l'arrivo resta "da assegnare"
+  const ps = parse(), t = adesso(), ok = [], bad = [];
+  if (!ps.length) {
+    evento("a", 0, t);
+    flash("Arrivo registrato alle " + hmsd(t) + ": scrivi il pettorale in «Arrivi da assegnare».", true);
+    $("pett").focus(); return;
+  }
+  ps.forEach(p => {
+    if (!BY[p]) { evento("a", 0, t); bad.push(p + " non esiste"); }
+    else if (E[p] != null) { evento("a", 0, t); bad.push(p + " era già arrivato"); }
+    else { evento("a", p, t); ok.push(p); }
+  });
+  if (bad.length) bad.push("il tempo è tra gli arrivi da assegnare");
   fatto(ok, bad, "Arrivati", t);
 }
 function doAuto() { const ps = parse(); if (!ps.length) return; if (ps.every(p => BY[p] && S[p] == null)) doStart(); else doStop(); }
@@ -274,9 +317,31 @@ function render() {
     d.innerHTML = '<div class="num">' + c.p + '</div><div class="nm"><b>' + esc(c.n) + '</b><span>partito alle ' + hms(S[c.p]) + ' · ' + esc(cat(c.c)) + ' ' + (SX[c.g] || "") + '</span></div>' +
       '<div class="tm" data-s="' + S[c.p] + '">' + fmt(adesso() - S[c.p]) + '</div><div class="act"></div>';
     const a = d.querySelector(".act");
-    const st = bottone("STOP", () => { evento("e", c.p); flash("Arrivato " + c.p + " · " + c.n, true); }); st.style.marginRight = "6px"; a.appendChild(st);
+    const st = bottone("STOP", () => { evento("a", c.p); flash("Arrivato " + c.p + " · " + c.n, true); }); st.style.marginRight = "6px"; a.appendChild(st);
     a.appendChild(bottone("Annulla start", b => arm(b, "s" + c.p, () => evento("xs", c.p))));
     R.appendChild(d);
+  });
+
+  const L = $("liberi"); L.innerHTML = "";
+  $("secLiberi").hidden = !LIBERI.length;
+  $("cLib").textContent = LIBERI.length ? LIBERI.length + (LIBERI.length === 1 ? " tempo senza pettorale" : " tempi senza pettorale") : "";
+  LIBERI.forEach(a => {
+    const d = document.createElement("div"); d.className = "run libero"; d.style.marginBottom = "8px";
+    d.innerHTML = '<div class="num">?</div><div class="nm"><b>Arrivo alle ' + hmsd(a.t) + '</b><span class="sugg"></span></div><div class="act"></div>';
+    const inp = document.createElement("input"); inp.inputMode = "numeric"; inp.placeholder = "pett."; inp.className = "pin"; inp.setAttribute("aria-label", "Pettorale per l'arrivo delle " + hmsd(a.t));
+    const sugg = d.querySelector(".sugg");
+    const vai = bottone("Assegna", b => {
+      const p = parseInt(inp.value, 10);
+      if (!BY[p]) { sugg.textContent = inp.value ? inp.value + ": pettorale non esistente" : "Scrivi il pettorale."; sugg.style.color = "var(--stop)"; return; }
+      if (E[p] != null && !armed["g" + a.id]) { sugg.textContent = p + " ha già un arrivo alle " + hmsd(E[p]) + ": premi di nuovo per sostituirlo (quello torna da assegnare)."; sugg.style.color = "var(--warn)"; }
+      if (E[p] != null) return arm(b, "g" + a.id, () => { assegna(a.id, p); flash(p + " · " + BY[p].n + ": arrivo delle " + hmsd(a.t), true); });
+      assegna(a.id, p); flash(p + " · " + BY[p].n + ": arrivo delle " + hmsd(a.t) + (S[p] == null ? " (manca lo start)" : ""), S[p] != null);
+    });
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); vai.click(); } });
+    inp.addEventListener("input", () => { const p = parseInt(inp.value, 10), c = BY[p]; sugg.style.color = ""; sugg.textContent = c ? c.n + (S[p] != null ? " · tempo " + fmt(a.t - S[p]) : " · manca lo start") + (E[p] != null ? " · ha già un arrivo" : "") : ""; });
+    const act = d.querySelector(".act"); act.appendChild(inp); act.appendChild(vai);
+    act.appendChild(bottone("Elimina", b => arm(b, "x" + a.id, () => evento("xa", 0, adesso(), a.id))));
+    L.appendChild(d);
   });
 
   const W = $("waiting"); W.innerHTML = "";
@@ -290,18 +355,34 @@ function render() {
     });
   }
 
+  $("doppi").textContent = DOPPI.length ? "Attenzione: il pettorale " + DOPPI.join(", ") + " ha più arrivi (vale il primo). Usa «Cambia n°» per correggere." : "";
   const rows = fin.map(c => ({ c, t: S[c.p] != null ? Math.floor((E[c.p] - S[c.p]) / 100) * 100 : null, e: E[c.p] }));
   rows.sort(order === "t" ? (a, b) => (a.t == null) - (b.t == null) || a.t - b.t : (a, b) => a.e - b.e);
   const D = $("done");
   if (!rows.length) D.innerHTML = '<div class="vuoto">Ancora nessun arrivo.</div>';
   else {
-    D.innerHTML = '<div class="tablewrap"><table><thead><tr><th>#</th><th>Pett.</th><th>Equipaggio</th><th>Tempo</th><th>Arrivo</th><th></th></tr></thead><tbody></tbody></table></div>';
+    D.innerHTML = '<div class="tablewrap"><table><thead><tr><th>#</th><th>Pett.</th><th>Equipaggio</th><th>Tempo</th><th class="arr">Arrivo</th><th></th></tr></thead><tbody></tbody></table></div>';
     const tb = D.querySelector("tbody");
     rows.forEach((r, i) => {
       const tr = document.createElement("tr");
       tr.innerHTML = '<td>' + (i + 1) + '</td><td><b>' + r.c.p + '</b></td><td>' + esc(r.c.n) + '<br><span class="count">' + esc(cat(r.c.c)) + ' ' + (SX[r.c.g] || "") + '</span></td>' +
-        '<td class="t">' + (r.t == null ? '<span class="flag">manca lo start</span>' : fmt(r.t)) + '</td><td>' + hms(r.e) + '</td><td class="r"></td>';
-      tr.lastChild.appendChild(bottone("Annulla stop", b => arm(b, "e" + r.c.p, () => evento("xe", r.c.p))));
+        '<td class="t">' + (r.t == null ? '<span class="flag">manca lo start</span>' : fmt(r.t)) + '<span class="solomob count"><br>' + hmsd(r.e) + '</span></td><td class="arr">' + hmsd(r.e) + '</td><td class="r"></td>';
+      const cella = tr.lastChild, rif = MARK[r.c.p];
+      cella.appendChild(bottone("Cambia n°", () => {
+        cella.innerHTML = "";
+        const inp = document.createElement("input"); inp.inputMode = "numeric"; inp.className = "pin"; inp.value = r.c.p; inp.setAttribute("aria-label", "Nuovo pettorale");
+        const ok = bottone("OK", () => {
+          const v = inp.value.trim(), p = v ? parseInt(v, 10) : 0;
+          if (p === r.c.p) return render();
+          if (v && !BY[p]) { flash(v + ": pettorale non esistente.", false); return; }
+          if (p && E[p] != null && !confirm(p + " ha già un arrivo alle " + hmsd(E[p]) + ". Sostituirlo? Quell'arrivo tornerà da assegnare.")) return;
+          assegna(rif, p);
+          flash(p ? "Arrivo delle " + hmsd(r.e) + " ora è del pettorale " + p + " · " + BY[p].n : "Arrivo delle " + hmsd(r.e) + " rimesso tra quelli da assegnare.", true);
+        });
+        inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok.click(); } if (e.key === "Escape") render(); });
+        cella.appendChild(inp); cella.appendChild(ok); cella.appendChild(bottone("✕", () => render()));
+        inp.focus(); inp.select();
+      }));
       tb.appendChild(tr);
     });
   }
@@ -312,8 +393,8 @@ setInterval(() => { document.querySelectorAll(".tm[data-s]").forEach(el => { el.
 
 function backup() {
   const tutti = new Map(); EVS.forEach(e => tutti.set(e.id, e)); CODA.forEach(e => tutti.set(e.id, Object.assign({ inAttesa: true }, e)));
-  const righe = [["pettorale", "equipaggio", "tipo", "ora", "ms", "dispositivo", "inviato"]].concat([...tutti.values()].sort((a, b) => a.t - b.t).map(e =>
-    [e.p, (BY[e.p] || {}).n || "", { s: "start", e: "stop", xs: "annulla start", xe: "annulla stop" }[e.tipo], hms(e.t), e.t, e.d || "", e.inAttesa ? "no" : "sì"]));
+  const righe = [["pettorale", "equipaggio", "tipo", "ora", "ms", "dispositivo", "inviato", "id"]].concat([...tutti.values()].sort((a, b) => a.t - b.t).map(e =>
+    [e.p, (BY[e.p] || {}).n || "", { s: "start", e: "stop", a: "arrivo", ap: "assegna pettorale", xa: "elimina arrivo", xs: "annulla start", xe: "annulla stop" }[e.tipo] + (e.rif ? " (" + e.rif + ")" : ""), hmsd(e.t), e.t, e.d || "", e.inAttesa ? "no" : "sì", e.id]));
   const txt = "﻿" + righe.map(r => r.map(v => /[;"]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" })); a.download = "tempi_otto_" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv";
   document.body.appendChild(a); a.click(); a.remove();
