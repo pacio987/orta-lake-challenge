@@ -139,6 +139,7 @@
   fetch(API + "?azione=ora").then(function (r) { return r.json(); }).then(function (o) { var t1 = Date.now(); if (o.t && t1 - t0 < 3000) OFF = o.t - (t0 + t1) / 2; }).catch(function () {});
   function giro() { carica().catch(function () {}).then(function () { setTimeout(giro, document.hidden ? 60000 : 20000); }); }
   giro();
+  window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (DATI && DATI.gare[h] && h !== GARA) { GARA = h; FILTRO = { cat: "", testo: "" }; disegna(); } });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) carica().catch(function () {}); });
 })();
 </script>
