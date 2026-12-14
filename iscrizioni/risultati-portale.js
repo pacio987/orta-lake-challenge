@@ -357,7 +357,7 @@
       T.singoli.push({ trofeo: "Trofei commemorativi – assoluti maschili", criterio: "Primi tre assoluti", vincitori: M.slice(0, 3).map(function (x, i) { return at(x, ORD[i]); }) });
       T.singoli.push({ trofeo: "Trofei commemorativi – assolute femminili", criterio: "Prime tre assolute", vincitori: F.slice(0, 3).map(function (x, i) { return at(x, ORD_F[i]); }) });
       var pari = anno % 2 === 0, g = pari ? "F" : "M";
-      T.singoli.push({ trofeo: "Trofeo MASSIMO FORNI", criterio: pari ? "Prima assoluta Master Femminile (anni pari)" : "Primo assoluto Master Maschile (anni dispari)",
+      T.singoli.push({ trofeo: "Trofeo MASSIMO FORNI", criterio: pari ? "Prima assoluta Master Femminile" : "Primo assoluto Master Maschile",
         vincitori: s.filter(function (x) { return x.sesso === g && /^M[A-M]$/.test(x.categoria); }).slice(0, 1).map(function (x) { return at(x); }) });
       [["JN", "Under 19"], ["GR", "Under 17"]].forEach(function (c) {
         [["M", "maschile", ORD], ["F", "femminile", ORD_F]].forEach(function (z) {
