@@ -49,8 +49,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('startlist.json')
-  .then(r => r.json())
+OLCArchivio.carica('startlist.json')
   .then(DATI => {
     inizializzaStartListEquipaggi(DATI.startlist_8p, {
       tabellaId: "#tabella-8p", filtroId: "filtro-8p", conteggioId: "conteggio-8p"

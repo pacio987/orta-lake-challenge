@@ -52,8 +52,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('risultati.json')
-  .then(r => r.json())
+OLCArchivio.carica('risultati.json')
   .then(DATI => {
     inizializzaClassificaSemplice(DATI.arrivi_1x, {
       tabellaId: "#tabella-1x", filtroId: "filtro-1x", conteggioId: "conteggio-1x"

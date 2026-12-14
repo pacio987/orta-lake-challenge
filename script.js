@@ -1,3 +1,54 @@
+/* Archivio delle edizioni: i dati di ogni anno stanno in archivio/<anno>/ e archivio/edizioni.json li elenca.
+   ?anno=2026 nell'indirizzo sceglie l'edizione; senza, si apre la più recente. */
+const OLCArchivio = (function(){
+  const richiesto = Number(new URLSearchParams(location.search).get("anno")) || null;
+  let pronto = null;
+  function edizioni(){
+    if(!pronto) pronto = fetch("archivio/edizioni.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : []).catch(() => [])
+      .then(lista => { lista.sort((a,b) => b.anno - a.anno); const ed = lista.find(x => x.anno === richiesto) || lista[0] || null; intesta(ed, lista); return {ed, lista}; });
+    return pronto;
+  }
+  function conAnno(href, anno){ const u = new URL(href, location.href); u.searchParams.set("anno", anno); return u.pathname.split("/").pop() + u.search + u.hash; }
+  function intesta(ed, lista){
+    if(!ed) return;
+    const eb = document.querySelector("header .eyebrow");
+    if(eb && ed.date){
+      let t = eb.textContent.replace(/\s*·?\s*Lago d'Orta\s*·.*$/, "").replace(/\s*·\s*Edizione \d{4}.*$/, "").trim();
+      eb.textContent = (t ? t + " · " : "") + "Lago d'Orta · " + ed.date;
+    }
+    document.querySelectorAll('a[href$=".html"], a[href*=".html#"]').forEach(a => {
+      const h = a.getAttribute("href"); if(/^https?:|live\.html/.test(h)) return; a.setAttribute("href", conAnno(h, ed.anno));
+    });
+    if(lista.length > 1){
+      const nav = document.createElement("nav"); nav.className = "anni"; nav.setAttribute("aria-label", "Edizione");
+      nav.innerHTML = "<span>Edizione</span>" + lista.map(x => `<a href="${conAnno(location.pathname.split("/").pop() || "index.html", x.anno)}"${x.anno===ed.anno ? ' aria-current="page"' : ""}>${x.anno}</a>`).join("");
+      const m = document.querySelector("main"); if(m) m.insertBefore(nav, m.firstChild);
+    }
+    document.title = document.title.replace(/ — Orta Lake Challenge( \d{4})?$/, " — Orta Lake Challenge " + ed.anno);
+  }
+  /** Legge un file dell'edizione scelta (dati.json, startlist.json, risultati.json, trofei.json); se manca, oggetto vuoto */
+  function carica(nome){
+    return edizioni().then(({ed}) => ed ? fetch("archivio/" + ed.anno + "/" + nome, {cache:"no-cache"}).then(r => r.ok ? r.json() : {}) : {});
+  }
+  document.addEventListener("DOMContentLoaded", edizioni);
+  return { carica, edizioni };
+})();
+
+/* PR3ii (dal 2027): sezione in più nelle pagine dei 1000 m, con gli equipaggi come negli otto */
+function sezionePR3(dati, tipo){
+  if(!dati || !dati.length) return;
+  const main = document.querySelector("main");
+  const titoli = { iscritti: "PR3ii (4x+)", startlist: "PR3ii (4x+) — start list", arrivi: "PR3ii (4x+) — classifica" };
+  const testa = tipo === "arrivi" ? '<th></th><th>Posto</th><th>Atleta</th><th></th><th>Società</th>' : '<th></th><th>Posto</th><th>Atleta</th><th>Anno</th><th></th><th>Società</th>';
+  main.insertAdjacentHTML("beforeend", `<section><div class="sezione-titolo"><h2>${titoli[tipo]}</h2><span class="conteggio" id="conteggio-pr3"></span></div>
+    <input class="filtro" id="filtro-pr3" type="text" placeholder="Cerca per equipaggio, nome o società…">
+    <table id="tabella-pr3"><thead><tr>${testa}</tr></thead><tbody></tbody></table><p class="vuoto" style="display:none"></p></section>`);
+  const opt = { tabellaId: "#tabella-pr3", filtroId: "filtro-pr3", conteggioId: "conteggio-pr3" };
+  if(tipo === "arrivi") inizializzaClassificaEquipaggi(dati, opt);
+  else if(tipo === "startlist") inizializzaStartListEquipaggi(dati, opt);
+  else inizializzaTabellaEquipaggi(dati, opt);
+}
+
 function normalizza(s){ return (s||"").toString().toLowerCase(); }
 
 function chiave(r, k){
@@ -78,7 +129,7 @@ function inizializzaTabellaEquipaggi(dati, opt){
       const combacia = q==="" || normalizza(nome+" "+membri.map(m=>m.atleta+" "+m.societa).join(" ")).includes(q);
       if(!combacia) return;
       nCrew++;
-      html += `<tr class="equipaggio-riga"><td colspan="6">${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${membri[0].categoria} · ${membri[0].genere_equipaggio||"?"}${membri[0].barca ? " · "+membri[0].barca : ""}</span></td></tr>`;
+      html += `<tr class="equipaggio-riga"><td colspan="6">${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${membri[0].categoria}${membri[0].genere_equipaggio ? " · "+membri[0].genere_equipaggio : ""}${membri[0].barca ? " · "+membri[0].barca : ""}</span></td></tr>`;
       membri.forEach(m=>{
         nAtleti++;
         html += `<tr><td></td><td class="posto">${m.posto}</td><td>${m.atleta}</td><td>${m.anno_nascita||""}</td><td>${m.bandiera||""}</td><td>${m.societa}</td></tr>`;
@@ -161,7 +212,7 @@ function inizializzaClassificaEquipaggi(dati, opt){
       if(!combacia) return;
       nCrew++;
       const r0 = membri[0];
-      html += `<tr class="equipaggio-riga"><td colspan="5">${r0.pos_assoluta ?? "–"}° ass. / ${r0.pos_categoria ?? "–"}° cat. — ${r0.pettorale ? "pett. "+r0.pettorale+" — " : ""}${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${r0.categoria} · ${r0.genere_equipaggio||"?"} · ${r0.tempo||""}</span></td></tr>`;
+      html += `<tr class="equipaggio-riga"><td colspan="5">${r0.pos_assoluta ?? "–"}° ass. / ${r0.pos_categoria ?? "–"}° cat. — ${r0.pettorale ? "pett. "+r0.pettorale+" — " : ""}${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${r0.categoria}${r0.genere_equipaggio ? " · "+r0.genere_equipaggio : ""} · ${r0.tempo||""}</span></td></tr>`;
       membri.forEach(m=>{
         nAtleti++;
         html += `<tr><td></td><td class="posto">${m.posto}</td><td>${m.atleta}</td><td>${m.bandiera||""}</td><td>${m.societa}</td></tr>`;
@@ -250,7 +301,7 @@ function inizializzaStartListEquipaggi(dati, opt){
       const r0 = membri[0];
       const nuovoBlocco = orarioPrec !== null && (r0.orario||"") !== orarioPrec;
       orarioPrec = r0.orario || "";
-      html += `<tr class="equipaggio-riga"><td colspan="6"${nuovoBlocco ? ' style="border-top:4px solid var(--ottone)"' : ""}>${r0.pettorale ? "Pett. "+r0.pettorale+" — " : ""}${r0.orario ? "ore "+r0.orario+" — " : ""}${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${r0.categoria} · ${r0.genere_equipaggio||"?"}</span></td></tr>`;
+      html += `<tr class="equipaggio-riga"><td colspan="6"${nuovoBlocco ? ' style="border-top:4px solid var(--ottone)"' : ""}>${r0.pettorale ? "Pett. "+r0.pettorale+" — " : ""}${r0.orario ? "ore "+r0.orario+" — " : ""}${nome} <span style="font-weight:400;color:var(--testo-tenue)">— ${r0.categoria}${r0.genere_equipaggio ? " · "+r0.genere_equipaggio : ""}</span></td></tr>`;
       membri.forEach(m=>{
         nAtleti++;
         html += `<tr><td></td><td class="posto">${m.posto}</td><td>${m.atleta}</td><td>${m.anno_nascita||""}</td><td>${m.bandiera||""}</td><td>${m.societa}</td></tr>`;

@@ -50,8 +50,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('startlist.json')
-  .then(r => r.json())
+OLCArchivio.carica('startlist.json')
   .then(DATI => {
     inizializzaStartListSemplice(DATI.startlist_1x, {
       tabellaId: "#tabella-1x", filtroId: "filtro-1x", conteggioId: "conteggio-1x", separatore: "ogni25"

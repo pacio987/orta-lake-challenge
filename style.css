@@ -207,3 +207,10 @@ a.indietro:hover{ text-decoration:underline; }
 @media (max-width:600px){
   .logo-header{ position:static; display:block; height:58px; margin:0 0 1rem; }
 }
+
+/* scelta dell'edizione */
+.anni{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:0 0 1.2rem;font-size:.95rem}
+.anni span{color:var(--testo-tenue);margin-right:.2rem}
+.anni a{border:1px solid var(--bordo);background:var(--carta);color:var(--blu-lago);border-radius:20px;padding:.3rem .85rem;text-decoration:none}
+.anni a[aria-current]{background:var(--blu-lago);border-color:var(--blu-lago);color:#fff}
+.scheda[hidden]{display:none}

@@ -47,8 +47,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('dati.json')
-  .then(r => r.json())
+OLCArchivio.carica('dati.json')
   .then(DATI => {
     inizializzaTabellaEquipaggi(DATI.iscritti_8p, {
       tabellaId: "#tabella-8p", filtroId: "filtro-8p", conteggioId: "conteggio-8p"

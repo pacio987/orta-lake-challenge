@@ -49,8 +49,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('dati.json')
-  .then(r => r.json())
+OLCArchivio.carica('dati.json')
   .then(DATI => {
     inizializzaTabellaSemplice(DATI.iscritti_1x, {
       tabellaId: "#tabella-1x", filtroId: "filtro-1x", conteggioId: "conteggio-1x"

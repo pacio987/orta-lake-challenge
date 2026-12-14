@@ -48,8 +48,7 @@
 
 <script src="script.js"></script>
 <script>
-fetch('risultati.json')
-  .then(r => r.json())
+OLCArchivio.carica('risultati.json')
   .then(DATI => {
     inizializzaClassificaEquipaggi(DATI.arrivi_8p, {
       tabellaId: "#tabella-8p", filtroId: "filtro-8p", conteggioId: "conteggio-8p"

@@ -314,7 +314,7 @@
   /** Stesso formato del risultati.json del sito 2026: solo gli arrivati, una riga per vogatore negli otto */
   function titolo(s) { return String(s || "").toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }); }
   function perSito() {
-    var at = D().atleti.filter(function (a) { return a.stato !== "annullata"; }), o = { arrivi_1x: [], arrivi_8p: [], arrivi_1000: [] };
+    var at = D().atleti.filter(function (a) { return a.stato !== "annullata"; }), o = { arrivi_1x: [], arrivi_8p: [], arrivi_1000: [], arrivi_pr3: [] };
     var RANK = { S2: 1, JN: 2, GR: 3, CD: 1, AC: 2, B2: 3, B1: 4 };
     function rank(c) { return /^M[A-M]$/.test(c) ? 4 + "ABCDEFGHIJKLM".indexOf(c.charAt(1)) : (RANK[c] || 99); }
     function soc(a) { return a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : ""); }
@@ -326,13 +326,15 @@
       });
     });
     var POSTI = { cox: 9 };
-    (R.risultati["8"] || []).filter(function (x) { return x.tempo_ms != null; }).forEach(function (x) {
-      at.filter(function (q) { return q.gara === "8" && Number(q.pettorale) === x.p; })
-        .sort(function (a, b) { return (POSTI[a.posto] || Number(a.posto)) - (POSTI[b.posto] || Number(b.posto)); })
-        .forEach(function (a) {
-          o.arrivi_8p.push({ equipaggio: x.nome, pettorale: x.p, posto: a.posto === "cox" ? "cox" : String(a.posto), atleta: titolo(a.cognome) + " " + titolo(a.nome), societa: soc(a), bandiera: bandiera(a.nazione || "ITA"),
-            categoria: P.catLabel(x.categoria), genere_equipaggio: x.sesso, pos_assoluta: x.pos_assoluta, pos_categoria: x.pos_categoria, tempo: fmt(x.tempo_ms) });
-        });
+    [["8", "arrivi_8p"], ["pr3", "arrivi_pr3"]].forEach(function (z) {
+      (R.risultati[z[0]] || []).filter(function (x) { return x.tempo_ms != null && !x.libero; }).forEach(function (x) {
+        at.filter(function (q) { return q.gara === z[0] && Number(q.pettorale) === x.p; })
+          .sort(function (a, b) { return (POSTI[a.posto] || Number(a.posto)) - (POSTI[b.posto] || Number(b.posto)); })
+          .forEach(function (a) {
+            o[z[1]].push({ equipaggio: x.nome, pettorale: x.p, posto: a.posto === "cox" ? "tim." : String(a.posto), atleta: titolo(a.cognome) + " " + titolo(a.nome), societa: soc(a), bandiera: bandiera(a.nazione || "ITA"),
+              categoria: P.catLabel(x.categoria), genere_equipaggio: z[0] === "8" ? (x.sesso === "O" ? "Mix" : x.sesso) : "", pos_assoluta: x.pos_assoluta, pos_categoria: x.pos_categoria, tempo: fmt(x.tempo_ms, z[0] !== "8") });
+          });
+      });
     });
     return o;
   }
@@ -412,6 +414,8 @@
   window.OLCRisultati = {
     init: function (portale) { P = portale; if (window.OLCArriviLive) OLCArriviLive.init({ op: portale.op, el: portale.el, fmt: fmt, leggiTempo: leggiTempo, catSesso: catSesso }); },
     vista: vista, ferma: fermaAuto,
+    perArchivio: function (k) { return carica().then(function () { return config(); }).then(function () { return k === "trofei" ? trofei() : perSito(); }); },
+    nonDefinitive: function () { return ["8", "1x", "1000", "pr3"].filter(function (g) { return (R.risultati[g] || []).length && R.definitivi.indexOf(g) < 0; }).map(function (g) { return GARE[g]; }); },
     perMaster: function () {   // risultati nel formato di OLCMaster.costruisci, in ordine di classifica
       return carica().then(function () {
         var o = {}, c = 0;

@@ -12,7 +12,7 @@
   <img class="logo-header" src="logo_OrtaLakeChallenge_bianco.png" alt="Orta Lake Challenge">
   <p class="eyebrow">Risultati · Orta Lake Challenge</p>
   <h1>Memorial don Angelo Villa</h1>
-  <p class="sottotitolo">Young categories — Cadetti e Allievi (1000m). Classifica assoluta e di categoria.</p>
+  <p class="sottotitolo">Young categories — Cadetti e Allievi (1000m) e PR3ii. Classifica assoluta e di categoria.</p>
 </header>
 
 <main>
@@ -52,9 +52,9 @@
 
 <script src="script.js"></script>
 <script>
-fetch('risultati.json')
-  .then(r => r.json())
+OLCArchivio.carica('risultati.json')
   .then(DATI => {
+    sezionePR3(DATI.arrivi_pr3, "arrivi");
     inizializzaClassificaSemplice(DATI.arrivi_1000, {
       tabellaId: "#tabella-1000", filtroId: "filtro-1000", conteggioId: "conteggio-1000"
     });

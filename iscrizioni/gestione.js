@@ -362,6 +362,8 @@
   function vEsporta() {
     var box = $("#v-esporta"); box.innerHTML = "";
     var imp = D.impostazioni;
+    // archivio storico del sito: in fondo alla scheda
+    if (window.OLCArchivioPortale) { var arch = OLCArchivioPortale.card(); Promise.resolve().then(function () { box.appendChild(arch); }); }
     // master FIC
     var c1 = el("div", { class: "card" }, [el("h2", { text: "Master per la Federazione (.xls)" }),
       el("p", { class: "lab", text: "Il file nel formato della FIC (foglio " + OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine) + "). Servono i pettorali. Prima della gara contiene solo gli iscritti; con i risultati compila anche posizione e tempo (chi non ha un risultato è segnato DNS)." })]);
@@ -480,6 +482,7 @@
   // funzioni condivise con la scheda Risultati (risultati-portale.js)
   if (window.OLCRisultati) OLCRisultati.init({ API: API, op: op, el: el, msg: msg, scarica: scarica, csv: csv, pagina: pagina, esc: esc, catLabel: catLabel,
     D: function () { return D; }, vista: function () { return VISTA; } });
+  if (window.OLCArchivioPortale) OLCArchivioPortale.init({ API: API, op: op, el: el, msg: msg, scarica: scarica, catLabel: catLabel, D: function () { return D; } });
 
   // ---------- avvio ----------
   document.addEventListener("DOMContentLoaded", function () {
