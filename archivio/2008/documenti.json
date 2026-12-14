@@ -1,0 +1,32 @@
+[
+ {
+  "gara": "Italian Sculling Challenge (1x)",
+  "titolo": "classifica assoluta maschile",
+  "file": "originali/1x-1.pdf",
+  "fonte": "https://web.archive.org/web/20210614063349/http://win.canottaggiopiemonte.it/regate/pallanza/2008/03-02/Classifica_Assoluta_Maschile_Memorial_don_Angelo_Villa_08.pdf"
+ },
+ {
+  "gara": "Italian Sculling Challenge (1x)",
+  "titolo": "classifica assoluta femminile",
+  "file": "originali/1x-2.pdf",
+  "fonte": "https://web.archive.org/web/20210625055102/http://win.canottaggiopiemonte.it/regate/pallanza/2008/03-02/Classifica_Assoluta_Femminile_Memorial_don_Angelo_Villa_08.pdf"
+ },
+ {
+  "gara": "Italian Sculling Challenge (1x)",
+  "titolo": "classifica di società",
+  "file": "originali/1x-3.pdf",
+  "fonte": "https://web.archive.org/web/20210614060732/http://win.canottaggiopiemonte.it/regate/pallanza/2008/03-02/Classifica_Societa_Memorial_don_Angelo_Villa_08.pdf"
+ },
+ {
+  "gara": "Memorial don Angelo Villa – giovanili (1000 m)",
+  "titolo": "classifiche gare giovanili",
+  "file": "originali/giovani-1.pdf",
+  "fonte": "https://web.archive.org/web/20210518034913/http://win.canottaggiopiemonte.it/regate/pallanza/2008/03-02/Classifica_Gare_Giovanili_Memorial_don_Angelo_Villa_08.pdf"
+ },
+ {
+  "gara": "Meeting scolastico di Remoergometro",
+  "titolo": "risultati",
+  "file": "originali/rerg-1.pdf",
+  "fonte": "https://web.archive.org/web/20210614065020/http://win.canottaggiopiemonte.it/regate/pallanza/2008/03-02/Risultati_Meeting_Scolastico_Remoergomentro_08.pdf"
+ }
+]

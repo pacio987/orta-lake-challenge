@@ -72,6 +72,7 @@ const OLCArchivio = (function(){
       doc.forEach(d => (gruppi[d.gara] = gruppi[d.gara] || []).push(d));
       const html = Object.keys(gruppi).map(g => `<h3>${esc(g)}</h3><ul>` + gruppi[g].map(d => d.file
         ? `<li><a href="archivio/${ed.anno}/${esc(d.file)}" target="_blank" rel="noopener">${esc(d.titolo.charAt(0).toUpperCase() + d.titolo.slice(1))}</a>${/\.pdf$/.test(d.file) ? ' <span class="tipo-doc">PDF</span>' : ""}</li>`
+        : d.link ? `<li><a href="${esc(d.link)}" target="_blank" rel="noopener">${esc(d.titolo.charAt(0).toUpperCase() + d.titolo.slice(1))}</a> <span class="tipo-doc">link esterno</span></li>`
         : `<li class="non-disp">Documento non più disponibile</li>`).join("") + "</ul>").join("");
       m.insertAdjacentHTML("beforeend", `<section class="documenti"><div class="sezione-titolo"><h2>Documenti originali</h2></div>` +
         `<p class="nota-doc">${filtro ? "Le classifiche di questa gara così come furono pubblicate nel " + ed.anno + "." : "Classifiche e documenti di tutta la manifestazione " + ed.anno + ", per ogni gara, così come furono pubblicati."}</p>${html}</section>`);

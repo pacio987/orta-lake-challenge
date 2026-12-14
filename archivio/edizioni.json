@@ -216,6 +216,71 @@
   }
  },
  {
+  "anno": 2011,
+  "titolo": "6° Memorial don Angelo Villa",
+  "date": "13 marzo 2011",
+  "storico": true,
+  "gare": [],
+  "file": {
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2010,
+  "titolo": "5° Memorial don Angelo Villa",
+  "date": "7 marzo 2010",
+  "storico": true,
+  "gare": [
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2009,
+  "titolo": "4° Memorial don Angelo Villa",
+  "date": "8 marzo 2009",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2008,
+  "titolo": "3° Memorial don Angelo Villa",
+  "date": "2 marzo 2008",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2007,
+  "titolo": "2° Memorial don Angelo Villa",
+  "date": "4 marzo 2007",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
   "anno": 2006,
   "titolo": "1° Memorial don Angelo Villa",
   "date": "26 marzo 2006",
