@@ -46,7 +46,7 @@
 .riga-loghi a:hover{opacity:1}
 .riga-loghi img{height:56px;width:auto;display:block}
 .riga-loghi img.largo{height:44px}
-body > footer{margin-top:0}
+.fascia-loghi + footer{padding-top:1.6rem}
 @media (max-width:600px){
   .fascia-loghi{flex-direction:column;align-items:center;gap:1.1rem}
   .riga-loghi img{height:38px}
