@@ -30,6 +30,10 @@
       <h2>Memorial don Angelo Villa <span class="freccia-scheda">→</span></h2>
       <p>Young categories — Cadetti e Allievi (1000m) e PR3ii.</p>
     </a>
+    <a class="scheda" id="scheda-trofei" href="trofei.html" hidden>
+      <h2>Trofei <span class="freccia-scheda">→</span></h2>
+      <p>I vincitori dei trofei dell'Orta Lake Eights Challenge e dell'Italian Sculling Challenge.</p>
+    </a>
   </div>
 
 </main>
@@ -39,5 +43,6 @@
 </footer>
 
 <script src="script.js"></script>
+<script>OLCArchivio.edizioni().then(({ed}) => { if (ed && ed.file && ed.file.trofei) document.getElementById("scheda-trofei").hidden = false; });</script>
 </body>
 </html>

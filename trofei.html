@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trofei — Risultati — Orta Lake Challenge</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .trofeo{ background:var(--carta); border-radius:10px; box-shadow:0 10px 30px rgba(15,50,65,0.10); padding:1.1rem 1.3rem; margin:0 0 1rem; border-left:5px solid var(--ottone); }
+  .trofeo h3{ font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:1.2rem; margin:0 0 .15rem; color:var(--blu-lago); }
+  .trofeo .criterio{ margin:0 0 .5rem; color:var(--testo-tenue); font-size:.92rem; font-style:italic; }
+  .trofeo ul{ margin:0; padding-left:1.1rem; }
+  .trofeo li{ margin:.2rem 0; }
+  .trofeo .tempo{ color:var(--testo-tenue); font-variant-numeric:tabular-nums; margin-left:.3rem; }
+  .gara-titolo{ font-family:Georgia,"Times New Roman",serif; font-weight:400; color:var(--blu-lago); border-bottom:2px solid var(--ottone); padding-bottom:.3rem; margin:1.6rem 0 .9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo-header" src="logo_OrtaLakeChallenge_bianco.png" alt="Orta Lake Challenge">
+  <p class="eyebrow">Risultati · Orta Lake Challenge</p>
+  <h1>Trofei</h1>
+  <p class="sottotitolo" id="sottotitolo">I vincitori dei trofei delle due gare principali.</p>
+</header>
+
+<main>
+  <a class="indietro" href="arrivi.html">← Torna ai risultati</a>
+  <div id="trofei"><p class="vuoto">Trofei non ancora assegnati.</p></div>
+</main>
+
+<footer>
+  Pagina generata dai dati della manifestazione — non ufficiale.
+</footer>
+
+<script src="script.js"></script>
+<script>
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function voce(v){
+  if (v.equipaggio) return "<b>" + esc(v.equipaggio) + "</b> – " + esc([].concat(v.societa).join(", ")) + '<span class="tempo">' + esc(v.tempo) + "</span>";
+  if (v.iscritti !== undefined) return "<b>" + esc(v.societa) + "</b> – " + v.iscritti + " partecipanti" + (v.atleti != null && v.atleti !== v.iscritti ? " (" + v.atleti + " atleti)" : "");
+  return (v.posto ? esc(v.posto) + ": " : "") + (v.bandiera ? v.bandiera + " " : "") + "<b>" + esc(v.nome) + "</b> – " + esc(v.societa) + '<span class="tempo">' + esc(v.tempo) + "</span>";
+}
+function gara(titolo, lista){
+  if (!lista || !lista.length) return "";
+  return '<h2 class="gara-titolo">' + titolo + "</h2>" + lista.map(t =>
+    '<div class="trofeo"><h3>' + esc(t.trofeo) + '</h3><p class="criterio">' + esc(t.criterio) + "</p><ul>" +
+    (t.vincitori.length ? t.vincitori.map(v => "<li>" + voce(v) + "</li>").join("") : "<li><i>nessun avente diritto</i></li>") + "</ul></div>").join("");
+}
+OLCArchivio.carica("trofei.json").then(T => {
+  if (!T || !T.anno) return;
+  document.getElementById("sottotitolo").textContent = "Edizione " + T.anno + " — i vincitori dei trofei delle due gare principali.";
+  document.getElementById("trofei").innerHTML =
+    gara("Orta Lake Eights Challenge (8+)", T.otto) + gara("Italian Sculling Challenge (1x)", T.singoli);
+}).catch(() => {});
+</script>
+</body>
+</html>

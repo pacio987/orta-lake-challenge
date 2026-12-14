@@ -53,7 +53,7 @@ const OLCArchivio = (function(){
   function nascondiMancanti(ed, m){
     if(!ed.file) return;
     const f = ed.file, gare = ed.gare;
-    const manca = h => (/^iscritti/.test(h) && !f.iscritti) || (/^startlist/.test(h) && !f.startlist) || (/^(arrivi|trofei)/.test(h) && !f.risultati && !f.documenti) ||
+    const manca = h => (/^iscritti/.test(h) && !f.iscritti) || (/^startlist/.test(h) && !f.startlist) || (/^arrivi/.test(h) && !f.risultati && !f.documenti) || (/^trofei/.test(h) && !f.trofei) ||
       (gare && /-(1x|8p|1000)\.html/.test(h) && !gare.includes(h.match(/-(1x|8p|1000)\.html/)[1]));
     document.querySelectorAll("a.scheda").forEach(a => { if(manca(a.getAttribute("href") || "")) a.hidden = true; });
     const qui = location.pathname.split("/").pop() || "index.html";

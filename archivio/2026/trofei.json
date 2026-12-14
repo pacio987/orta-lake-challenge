@@ -1,0 +1,314 @@
+{
+ "anno": 2026,
+ "aggiornato": "14/12/2026 21:44",
+ "otto": [
+  {
+   "trofeo": "Trofeo DI-BI",
+   "criterio": "Primo equipaggio assoluto",
+   "vincitori": [
+    {
+     "equipaggio": "Dukla Humpolec",
+     "categoria": "Senior",
+     "genere": "M",
+     "tempo": "21:12.0",
+     "pos_assoluta": 1,
+     "societa": [
+      "WIKING LINZ RV (AUT)",
+      "ČVK PRAHA (CZE)"
+     ]
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofeo FRANCO FORNARA",
+   "criterio": "Primo equipaggio della categoria Master",
+   "vincitori": [
+    {
+     "equipaggio": "Wiking Men Power Team",
+     "categoria": "Master",
+     "genere": "M",
+     "tempo": "23:01.9",
+     "pos_assoluta": 12,
+     "societa": [
+      "WIKING LINZ RV (AUT)",
+      "BOHEMIANS PRAHA (CZE)"
+     ]
+    }
+   ]
+  }
+ ],
+ "singoli": [
+  {
+   "trofeo": "Trofeo Perenne “Don Angelo Villa”",
+   "criterio": "Primo assoluto maschile e prima assoluta femminile",
+   "vincitori": [
+    {
+     "nome": "Schafer Aron",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 19",
+     "tempo": "24:55.7",
+     "pos_assoluta": 1
+    },
+    {
+     "nome": "Boldišová Ella",
+     "societa": "ČVK PRAHA (CZE)",
+     "bandiera": "🇨🇿",
+     "categoria": "Senior",
+     "tempo": "28:33.4",
+     "pos_assoluta": 22
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei commemorativi – assoluti maschili",
+   "criterio": "Primi tre assoluti",
+   "vincitori": [
+    {
+     "nome": "Schafer Aron",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 19",
+     "tempo": "24:55.7",
+     "pos_assoluta": 1,
+     "posto": "Primo"
+    },
+    {
+     "nome": "Hultsch Konrad",
+     "societa": "WIKING LINZ RV (AUT)",
+     "bandiera": "🇦🇹",
+     "categoria": "Senior",
+     "tempo": "24:57.5",
+     "pos_assoluta": 2,
+     "posto": "Secondo"
+    },
+    {
+     "nome": "Torre Niels",
+     "societa": "CARABINIERI",
+     "bandiera": "🇮🇹",
+     "categoria": "Senior",
+     "tempo": "25:07.9",
+     "pos_assoluta": 3,
+     "posto": "Terzo"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei commemorativi – assolute femminili",
+   "criterio": "Prime tre assolute",
+   "vincitori": [
+    {
+     "nome": "Boldišová Ella",
+     "societa": "ČVK PRAHA (CZE)",
+     "bandiera": "🇨🇿",
+     "categoria": "Senior",
+     "tempo": "28:33.4",
+     "pos_assoluta": 22,
+     "posto": "Prima"
+    },
+    {
+     "nome": "Gobbi Stefania",
+     "societa": "CARABINIERI",
+     "bandiera": "🇮🇹",
+     "categoria": "Senior",
+     "tempo": "28:46.2",
+     "pos_assoluta": 25,
+     "posto": "Seconda"
+    },
+    {
+     "nome": "Gattiglia Irene",
+     "societa": "CEREA SC",
+     "bandiera": "🇮🇹",
+     "categoria": "Senior",
+     "tempo": "29:02.3",
+     "pos_assoluta": 30,
+     "posto": "Terza"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofeo MASSIMO FORNI",
+   "criterio": "Prima assoluta Master Femminile (anni pari)",
+   "vincitori": [
+    {
+     "nome": "Lama Violante",
+     "societa": "DIBI ROWING",
+     "bandiera": "🇮🇹",
+     "categoria": "Master C",
+     "tempo": "31:41.9",
+     "pos_assoluta": 66
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei Under 19 maschile",
+   "criterio": "Primi tre della categoria",
+   "vincitori": [
+    {
+     "nome": "Schafer Aron",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 19",
+     "tempo": "24:55.7",
+     "pos_assoluta": 1,
+     "posto": "Primo"
+    },
+    {
+     "nome": "Rhein Fabrice",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 19",
+     "tempo": "26:40.0",
+     "pos_assoluta": 6,
+     "posto": "Secondo"
+    },
+    {
+     "nome": "Morandi Samuele",
+     "societa": "CASALE SC",
+     "bandiera": "🇮🇹",
+     "categoria": "Under 19",
+     "tempo": "27:46.1",
+     "pos_assoluta": 12,
+     "posto": "Terzo"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei Under 19 femminile",
+   "criterio": "Primi tre della categoria",
+   "vincitori": [
+    {
+     "nome": "Pohl Greta",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 19",
+     "tempo": "31:12.0",
+     "pos_assoluta": 57,
+     "posto": "Prima"
+    },
+    {
+     "nome": "Major Julianna",
+     "societa": "CASLANO E MALCANTONE (SUI)",
+     "bandiera": "🇨🇭",
+     "categoria": "Under 19",
+     "tempo": "31:17.6",
+     "pos_assoluta": 58,
+     "posto": "Seconda"
+    },
+    {
+     "nome": "Fina Ludovica",
+     "societa": "SINGAPORE ROWING ASSOCIATION (SGP)",
+     "bandiera": "🇮🇹",
+     "categoria": "Under 19",
+     "tempo": "31:24.0",
+     "pos_assoluta": 62,
+     "posto": "Terza"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei Under 17 maschile",
+   "criterio": "Primi tre della categoria",
+   "vincitori": [
+    {
+     "nome": "Balmaverde Ludovico",
+     "societa": "LAGO D'ORTA",
+     "bandiera": "🇮🇹",
+     "categoria": "Under 17",
+     "tempo": "27:50.1",
+     "pos_assoluta": 13,
+     "posto": "Primo"
+    },
+    {
+     "nome": "Lutz Olaf",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 17",
+     "tempo": "27:56.8",
+     "pos_assoluta": 15,
+     "posto": "Secondo"
+    },
+    {
+     "nome": "Habermehl Jonathan",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 17",
+     "tempo": "28:05.0",
+     "pos_assoluta": 16,
+     "posto": "Terzo"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofei Under 17 femminile",
+   "criterio": "Primi tre della categoria",
+   "vincitori": [
+    {
+     "nome": "Sulis Caterina",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 17",
+     "tempo": "33:37.0",
+     "pos_assoluta": 88,
+     "posto": "Prima"
+    },
+    {
+     "nome": "Künkel Gabriela",
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "bandiera": "🇩🇪",
+     "categoria": "Under 17",
+     "tempo": "34:44.8",
+     "pos_assoluta": 95,
+     "posto": "Seconda"
+    },
+    {
+     "nome": "Vergani Vittoria",
+     "societa": "LAGO D'ORTA",
+     "bandiera": "🇮🇹",
+     "categoria": "Under 17",
+     "tempo": "37:43.7",
+     "pos_assoluta": 106,
+     "posto": "Terza"
+    }
+   ]
+  },
+  {
+   "trofeo": "Trofeo GIORGIO ADAMI",
+   "criterio": "Società con il maggior numero di partecipanti, contando tutte le gare",
+   "vincitori": [
+    {
+     "societa": "ARMIDA SC",
+     "iscritti": 60,
+     "atleti": 55
+    }
+   ],
+   "classifica": [
+    {
+     "societa": "ARMIDA SC",
+     "iscritti": 60,
+     "atleti": 55
+    },
+    {
+     "societa": "CAPRERA SC",
+     "iscritti": 47,
+     "atleti": 37
+    },
+    {
+     "societa": "LAGO D'ORTA",
+     "iscritti": 42,
+     "atleti": 27
+    },
+    {
+     "societa": "RUDERVERBAND SÜDWEST (GER)",
+     "iscritti": 39,
+     "atleti": 33
+    },
+    {
+     "societa": "WIKING LINZ RV (AUT)",
+     "iscritti": 35,
+     "atleti": 23
+    }
+   ]
+  }
+ ]
+}
