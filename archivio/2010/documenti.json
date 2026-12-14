@@ -1,10 +1,15 @@
 [
  {
   "gara": "Italian Sculling Challenge (1x)",
-  "titolo": "albo d'oro: i primi tre assoluti (la classifica completa non è più disponibile)",
-  "file": "",
-  "link": "https://ortalakechallenge.com/albo-doro-1/",
-  "fonte": "https://ortalakechallenge.com/albo-doro-1/"
+  "titolo": "classifica",
+  "file": "originali/1x-1.pdf",
+  "fonte": "https://www.canottaggio.org/old/1_risultati/risultati_2010/1_villa/RISULTATI%2007%2003%2010.GENERALE.pdf"
+ },
+ {
+  "gara": "Meeting scolastico di Remoergometro",
+  "titolo": "classifiche e scuole",
+  "file": "originali/rerg-1.pdf",
+  "fonte": "https://www.canottaggio.org/old/1_risultati/risultati_2010/1_villa/Classifiche_e_scuole_Meeting_Scolastico_Remoergometro.pdf"
  },
  {
   "gara": "Memorial don Angelo Villa – giovanili (1000 m)",

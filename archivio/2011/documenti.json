@@ -7,9 +7,20 @@
  },
  {
   "gara": "Memorial don Angelo Villa – giovanili (1000 m)",
-  "titolo": "articolo sulle gare giovanili (archivio di Internet)",
-  "file": "",
-  "link": "https://web.archive.org/web/20190716070541/http://www.canottaggio.org/1_news/2011_2news/0313_villa_giovanile.shtml",
-  "fonte": "https://web.archive.org/web/20190716070541/http://www.canottaggio.org/1_news/2011_2news/0313_villa_giovanile.shtml"
+  "titolo": "classifica Allievi B",
+  "file": "originali/giovani-1.pdf",
+  "fonte": "https://www.canottaggio.org/old/risultati_2011/1_Memorial_Villa/memorial_2011_classifica_allievi%20B%20Generale.pdf"
+ },
+ {
+  "gara": "Memorial don Angelo Villa – giovanili (1000 m)",
+  "titolo": "classifica Allievi C",
+  "file": "originali/giovani-2.pdf",
+  "fonte": "https://www.canottaggio.org/old/risultati_2011/1_Memorial_Villa/memorial_2011_classifica_allievi%20C%20Generale.pdf"
+ },
+ {
+  "gara": "Memorial don Angelo Villa – giovanili (1000 m)",
+  "titolo": "classifica Cadetti",
+  "file": "originali/giovani-3.pdf",
+  "fonte": "https://www.canottaggio.org/old/risultati_2011/1_Memorial_Villa/memorial_2011_classifica_Cadetti%20Generale.pdf"
  }
 ]

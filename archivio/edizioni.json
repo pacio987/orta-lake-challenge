@@ -221,7 +221,8 @@
   "date": "13 marzo 2011",
   "storico": true,
   "gare": [
-   "1x"
+   "1x",
+   "1000"
   ],
   "file": {
    "risultati": "storico",
