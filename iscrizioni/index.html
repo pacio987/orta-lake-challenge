@@ -82,11 +82,23 @@
   .ficbox { background: var(--acqua); border-radius: 10px; padding: 10px 12px; margin: 8px 0 4px; }
   .notice { background:#f7fafc; border-left: 3px solid var(--bordo); padding: 8px 10px; margin: 10px 0; font-size:.9rem; color:#33414e; }
 </style>
+<style id="tema-blu">
+  /* Colori della manifestazione (come le pagine dei risultati); verde Canottieri per le azioni */
+  :root { --blu:#164A5E; --blu2:#0F3241; --acqua:#e8f0f3; --verde-cldo:#1f8a5e; }
+  body { background:#EEF2F1; }
+  header { background: linear-gradient(135deg,#0F3241 0%,#164A5E 100%); border-bottom: 6px solid var(--verde-cldo); }
+  header h1 { color:#fff; }
+  header p { color:#E4C79A; }
+  #langs button { background:transparent; color:#fff; border-color: rgba(255,255,255,.45); }
+  #langs button.on { background: var(--verde-cldo); border-color: var(--verde-cldo); }
+  #submit, .seg button.on { background: var(--verde-cldo); border-color: var(--verde-cldo); }
+  .add { border-color: var(--verde-cldo); color: var(--verde-cldo); }
+</style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="head">
-    <img src="logo-olc.png" alt="Orta Lake Challenge">
+    <img src="logo-olc-bianco.png" alt="Orta Lake Challenge">
     <div class="tit"><h1 id="t-title">2027</h1><p id="t-sub">Iscrizioni</p></div>
   </div>
   <div id="langs"></div>
