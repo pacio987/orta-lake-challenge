@@ -206,7 +206,7 @@ function inizializzaClassificaSemplice(dati, opt){
   let ordineChiave = "pos_assoluta", ordineAsc = true;
 
   function chiaveClassifica(r, k){
-    if(k==="pos_assoluta") return [r.pos_assoluta ?? 9999, normalizza(r.atleta)];
+    if(k==="pos_assoluta") return [r.pos_assoluta ?? 9999, r.categoria_rank ?? 99, r.pos_categoria ?? 9999, normalizza(r.atleta)];
     if(k==="pos_categoria") return [r.categoria_rank, r.pos_categoria ?? 9999, normalizza(r.atleta)];
     return chiave(r, k);
   }

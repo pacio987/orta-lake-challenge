@@ -220,8 +220,11 @@
   "titolo": "6° Memorial don Angelo Villa",
   "date": "13 marzo 2011",
   "storico": true,
-  "gare": [],
+  "gare": [
+   "1x"
+  ],
   "file": {
+   "risultati": "storico",
    "documenti": "storico"
   }
  },
@@ -231,6 +234,7 @@
   "date": "7 marzo 2010",
   "storico": true,
   "gare": [
+   "1x",
    "1000"
   ],
   "file": {
