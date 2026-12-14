@@ -8,6 +8,7 @@
 <style>
   .trofeo{ background:var(--carta); border-radius:10px; box-shadow:0 10px 30px rgba(15,50,65,0.10); padding:1.1rem 1.3rem; margin:0 0 1rem; border-left:5px solid var(--ottone); }
   .trofeo h3{ font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:1.2rem; margin:0 0 .15rem; color:var(--blu-lago); }
+  .trofeo .logo-trofeo{ height:26px; width:auto; vertical-align:middle; margin-left:.5rem; }
   .trofeo .criterio{ margin:0 0 .5rem; color:var(--testo-tenue); font-size:.92rem; font-style:italic; }
   .trofeo ul{ margin:0; padding-left:1.1rem; }
   .trofeo li{ margin:.2rem 0; }
@@ -44,7 +45,7 @@ function voce(v){
 function gara(titolo, lista){
   if (!lista || !lista.length) return "";
   return '<h2 class="gara-titolo">' + titolo + "</h2>" + lista.map(t =>
-    '<div class="trofeo"><h3>' + esc(t.trofeo) + '</h3><p class="criterio">' + esc(t.criterio) + "</p><ul>" +
+    '<div class="trofeo"><h3>' + esc(t.trofeo) + (/DI-BI/i.test(t.trofeo) ? ' <a href="https://dibi-online.com/" target="_blank" rel="noopener" title="Di-Bi Abbigliamento Sportivo"><img class="logo-trofeo" src="loghi/dibi.png" alt="Di-Bi"></a>' : "") + '</h3><p class="criterio">' + esc(t.criterio) + "</p><ul>" +
     (t.vincitori.length ? t.vincitori.map(v => "<li>" + voce(v) + "</li>").join("") : "<li><i>nessun avente diritto</i></li>") + "</ul></div>").join("");
 }
 OLCArchivio.carica("trofei.json").then(T => {
@@ -54,5 +55,6 @@ OLCArchivio.carica("trofei.json").then(T => {
     gara("Orta Lake Eights Challenge (8+)", T.otto) + gara("Italian Sculling Challenge (1x)", T.singoli);
 }).catch(() => {});
 </script>
+<script src="loghi.js" defer></script>
 </body>
 </html>
