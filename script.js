@@ -19,12 +19,63 @@ const OLCArchivio = (function(){
     document.querySelectorAll('a[href$=".html"], a[href*=".html#"]').forEach(a => {
       const h = a.getAttribute("href"); if(/^https?:|live\.html/.test(h)) return; a.setAttribute("href", conAnno(h, ed.anno));
     });
-    if(lista.length > 1){
+    const m = document.querySelector("main");
+    if(lista.length > 1 && m){
       const nav = document.createElement("nav"); nav.className = "anni"; nav.setAttribute("aria-label", "Edizione");
-      nav.innerHTML = "<span>Edizione</span>" + lista.map(x => `<a href="${conAnno(location.pathname.split("/").pop() || "index.html", x.anno)}"${x.anno===ed.anno ? ' aria-current="page"' : ""}>${x.anno}</a>`).join("");
-      const m = document.querySelector("main"); if(m) m.insertBefore(nav, m.firstChild);
+      const pag = location.pathname.split("/").pop() || "index.html";
+      if(lista.length <= 6){
+        nav.innerHTML = "<span>Edizione</span>" + lista.map(x => `<a href="${conAnno(pag, x.anno)}"${x.anno===ed.anno ? ' aria-current="page"' : ""}>${x.anno}</a>`).join("");
+      } else {
+        nav.innerHTML = '<label for="scegli-anno">Edizione</label><select id="scegli-anno">' +
+          lista.map(x => `<option value="${x.anno}"${x.anno===ed.anno ? " selected" : ""}>${x.anno}</option>`).join("") + "</select>";
+        nav.querySelector("select").addEventListener("change", e => { location.href = conAnno(pag, e.target.value); });
+      }
+      const tit = String(ed.titolo || "").replace(/\s+\d{4}$/, "");
+      if(tit && tit !== "Orta Lake Challenge") nav.insertAdjacentHTML("beforeend", `<strong class="titolo-edizione">${esc(tit)}</strong>`);
+      const gare = numeriGare(ed.anno);
+      if(gare) nav.insertAdjacentHTML("beforeend", `<span class="gare-edizione">${esc(gare)}</span>`);
+      m.insertBefore(nav, m.firstChild);
     }
+    nascondiMancanti(ed, m);
     document.title = document.title.replace(/ — Orta Lake Challenge( \d{4})?$/, " — Orta Lake Challenge " + ed.anno);
+  }
+  /* Numerazione delle singole gare: l'Italian Sculling Challenge dal 2006, gli Eights dal 2016; l'edizione virtuale 2020 non è conteggiata */
+  function numeriGare(anno){
+    anno = Number(anno);
+    if(!anno || anno === 2020) return "";
+    const isc = anno <= 2019 ? anno - 2005 : anno - 2006;
+    let t = isc + "° Italian Sculling Challenge" + (anno > 2016 ? " – Memorial don Angelo Villa" : "");
+    if(anno >= 2016) t += " · " + (anno <= 2019 ? anno - 2015 : anno - 2016) + "° Orta Lake Eights Challenge";
+    return t;
+  }
+  function esc(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  /* Edizioni dell'archivio storico: si nascondono le schede dei dati che mancano (elenco iscritti, start list, gare non disputate) */
+  function nascondiMancanti(ed, m){
+    if(!ed.file) return;
+    const f = ed.file, gare = ed.gare;
+    const manca = h => (/^iscritti/.test(h) && !f.iscritti) || (/^startlist/.test(h) && !f.startlist) || (/^(arrivi|trofei)/.test(h) && !f.risultati && !f.documenti) ||
+      (gare && /-(1x|8p|1000)\.html/.test(h) && !gare.includes(h.match(/-(1x|8p|1000)\.html/)[1]));
+    document.querySelectorAll("a.scheda").forEach(a => { if(manca(a.getAttribute("href") || "")) a.hidden = true; });
+    const qui = location.pathname.split("/").pop() || "index.html";
+    if(m && manca(qui)) m.insertAdjacentHTML("beforeend", '<p class="vuoto">Per l\'edizione ' + ed.anno + " questi dati non sono disponibili.</p>");
+    if(m && f.documenti && /^arrivi/.test(qui)) documentiOriginali(ed, m, qui);
+  }
+  const NOMI_GARA = {"arrivi-1x.html": "Italian Sculling Challenge", "arrivi-8p.html": "Orta Lake Eights Challenge", "arrivi-1000.html": "Memorial don Angelo Villa"};
+  /* Riquadro con i documenti originali dell'edizione (PDF delle classifiche, fogli del remoergometro, articoli) */
+  function documentiOriginali(ed, m, qui){
+    if(!(ed.file || {}).documenti) return;
+    fetch("archivio/" + ed.anno + "/documenti.json", {cache:"no-cache"}).then(r => r.ok ? r.json() : []).then(doc => {
+      const filtro = NOMI_GARA[qui];
+      doc = doc.filter(d => !filtro || d.gara.startsWith(filtro));
+      if(!doc.length) return;
+      const gruppi = {};
+      doc.forEach(d => (gruppi[d.gara] = gruppi[d.gara] || []).push(d));
+      const html = Object.keys(gruppi).map(g => `<h3>${esc(g)}</h3><ul>` + gruppi[g].map(d => d.file
+        ? `<li><a href="archivio/${ed.anno}/${esc(d.file)}" target="_blank" rel="noopener">${esc(d.titolo.charAt(0).toUpperCase() + d.titolo.slice(1))}</a>${/\.pdf$/.test(d.file) ? ' <span class="tipo-doc">PDF</span>' : ""}</li>`
+        : `<li class="non-disp">Documento non più disponibile</li>`).join("") + "</ul>").join("");
+      m.insertAdjacentHTML("beforeend", `<section class="documenti"><div class="sezione-titolo"><h2>Documenti originali</h2></div>` +
+        `<p class="nota-doc">${filtro ? "Le classifiche di questa gara così come furono pubblicate nel " + ed.anno + "." : "Classifiche e documenti di tutta la manifestazione " + ed.anno + ", per ogni gara, così come furono pubblicati."}</p>${html}</section>`);
+    }).catch(() => {});
   }
   /** Legge un file dell'edizione scelta (dati.json, startlist.json, risultati.json, trofei.json); se manca, oggetto vuoto */
   function carica(nome){

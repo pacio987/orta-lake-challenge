@@ -366,21 +366,29 @@
         });
       });
     }
-    var cont = {};
-    D().atleti.forEach(function (a) { if (a.gara === "1x" && a.stato !== "annullata") { var k = a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : ""); cont[k] = (cont[k] || 0) + 1; } });
+    // Trofeo Adami: società con più partecipanti contando tutte le gare (otto con timoniere, singoli, giovanili, PR3ii);
+    // chi è iscritto a due gare conta due volte. A parità di presenze vale il numero di atleti diversi.
+    var cont = {}, pers = {};
+    D().atleti.forEach(function (a) {
+      if (a.stato === "annullata") return;
+      var k = a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : "");
+      cont[k] = (cont[k] || 0) + 1;
+      (pers[k] = pers[k] || {})[(a.cognome + "|" + a.nome + "|" + (a.nascita || a.anno)).toLowerCase()] = 1;
+    });
     var ks = Object.keys(cont);
     if (ks.length) {
-      var top = Math.max.apply(null, ks.map(function (k) { return cont[k]; }));
-      var cl = ks.sort(function (a, b) { return cont[b] - cont[a] || a.localeCompare(b); });
-      T.singoli.push({ trofeo: "Trofeo GIORGIO ADAMI", criterio: "Società con il maggior numero di iscritti ai singoli 6000 m",
-        vincitori: cl.filter(function (k) { return cont[k] === top; }).map(function (k) { return { societa: k, iscritti: cont[k] }; }),
-        classifica: cl.slice(0, 5).map(function (k) { return { societa: k, iscritti: cont[k] }; }) });
+      var np = function (k) { return Object.keys(pers[k]).length; };
+      var cl = ks.sort(function (a, b) { return cont[b] - cont[a] || np(b) - np(a) || a.localeCompare(b); });
+      var v = function (k) { return { societa: k, iscritti: cont[k], atleti: np(k) }; };
+      T.singoli.push({ trofeo: "Trofeo GIORGIO ADAMI", criterio: "Società con il maggior numero di partecipanti, contando tutte le gare",
+        vincitori: cl.filter(function (k) { return cont[k] === cont[cl[0]] && np(k) === np(cl[0]); }).map(v),
+        classifica: cl.slice(0, 5).map(v) });
     }
     return T;
   }
   function riga(v) {
     if (v.equipaggio) return "<b>" + P.esc(v.equipaggio) + "</b> – " + P.esc(v.societa) + " <span class='t'>" + v.tempo + "</span>";
-    if (v.iscritti != null) return "<b>" + P.esc(v.societa) + "</b> – " + v.iscritti + " iscritti";
+    if (v.iscritti != null) return "<b>" + P.esc(v.societa) + "</b> – " + v.iscritti + " partecipanti" + (v.atleti != null && v.atleti !== v.iscritti ? " (" + v.atleti + " atleti)" : "");
     return (v.posto ? v.posto + ": " : "") + "<b>" + P.esc(v.nome) + "</b> – " + P.esc(v.societa) + " <span class='t'>" + v.tempo + "</span>";
   }
   function htmlTrofei(T) {
@@ -402,7 +410,7 @@
     var T = trofei();
     var nonDef = ["8", "1x"].filter(function (g) { return R.definitivi.indexOf(g) < 0; });
     var c = P.el("div", { class: "card" }, [P.el("h2", { text: "Trofei e premiazione" }),
-      P.el("p", { class: "lab", text: "Calcolati dalle classifiche attuali. I Master che gareggiano Senior non concorrono ai trofei Master; il Trofeo Adami conta tutti gli iscritti ai singoli." })]);
+      P.el("p", { class: "lab", text: "Calcolati dalle classifiche attuali. I Master che gareggiano Senior non concorrono ai trofei Master; il Trofeo Adami conta i partecipanti di tutte le gare (chi fa due gare conta due volte)." })]);
     if (nonDef.length) c.appendChild(P.el("div", { class: "msg att", text: "Classifiche non ancora segnate come definitive: " + nonDef.map(function (g) { return GARE[g]; }).join(", ") + ". I nomi possono ancora cambiare." }));
     var box = P.el("div", { class: "trofei" }); box.innerHTML = htmlTrofei(T).replace(/<h1>.*?<\/p>/, "");
     c.appendChild(box);

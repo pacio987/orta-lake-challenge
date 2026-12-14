@@ -1,12 +1,231 @@
 [
  {
   "anno": 2026,
-  "titolo": "Orta Lake Challenge 2026",
+  "titolo": "10° Orta Lake Challenge",
   "date": "9-11 ottobre 2026",
   "file": {
    "iscritti": "2026-10",
    "startlist": "2026-10",
-   "risultati": "2026-10"
+   "risultati": "2026-10",
+   "documenti": "2026-12"
+  }
+ },
+ {
+  "anno": 2025,
+  "titolo": "9° Orta Lake Challenge",
+  "date": "11-12 ottobre 2025",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2024,
+  "titolo": "8° Orta Lake Challenge",
+  "date": "12-13 ottobre 2024",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2023,
+  "titolo": "7° Orta Lake Challenge",
+  "date": "14-15 ottobre 2023",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2022,
+  "titolo": "6° Orta Lake Challenge",
+  "date": "8-9 ottobre 2022",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2021,
+  "titolo": "5° Orta Lake Challenge",
+  "date": "16-17 ottobre 2021",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2020,
+  "titolo": "4° Orta Lake Challenge · virtual edition",
+  "date": "12 settembre - 4 ottobre 2020",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2019,
+  "titolo": "3° Orta Lake Challenge",
+  "date": "5-6 ottobre 2019",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2018,
+  "titolo": "2° Orta Lake Challenge",
+  "date": "4 marzo 2018",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2017,
+  "titolo": "1° Orta Lake Challenge",
+  "date": "4-5 marzo 2017",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000",
+   "8p"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2016,
+  "titolo": "11° Memorial don Angelo Villa",
+  "date": "20-21 febbraio 2016",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2015,
+  "titolo": "10° Memorial don Angelo Villa",
+  "date": "8 marzo 2015",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2014,
+  "titolo": "9° Memorial don Angelo Villa",
+  "date": "2 marzo 2014",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2013,
+  "titolo": "8° Memorial don Angelo Villa",
+  "date": "3 marzo 2013",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2012,
+  "titolo": "7° Memorial don Angelo Villa",
+  "date": "4 marzo 2012",
+  "storico": true,
+  "gare": [
+   "1x",
+   "1000"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
+  }
+ },
+ {
+  "anno": 2006,
+  "titolo": "1° Memorial don Angelo Villa",
+  "date": "26 marzo 2006",
+  "storico": true,
+  "gare": [
+   "1x"
+  ],
+  "file": {
+   "risultati": "storico",
+   "documenti": "storico"
   }
  }
 ]

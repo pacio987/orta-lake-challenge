@@ -214,3 +214,13 @@ a.indietro:hover{ text-decoration:underline; }
 .anni a{border:1px solid var(--bordo);background:var(--carta);color:var(--blu-lago);border-radius:20px;padding:.3rem .85rem;text-decoration:none}
 .anni a[aria-current]{background:var(--blu-lago);border-color:var(--blu-lago);color:#fff}
 .scheda[hidden]{display:none}
+.anni label{color:var(--testo-tenue);margin-right:.2rem}
+.anni select{border:1px solid var(--bordo);background:var(--carta);color:var(--blu-lago);border-radius:20px;padding:.3rem .8rem;font:inherit;font-weight:600}
+.titolo-edizione{flex-basis:100%;color:var(--blu-lago);font-size:1rem;margin-top:.2rem}
+.gare-edizione{flex-basis:100%;color:var(--testo-tenue);font-size:.9rem;margin-top:-.2rem}
+.documenti{margin-top:2.8rem;border-top:4px solid var(--blu-lago)}
+.documenti h3{font-size:1rem;margin:1rem 0 .3rem;color:var(--blu-lago)}
+.documenti ul{margin:0;padding-left:1.2rem}
+.documenti li{margin:.25rem 0}
+.documenti .tipo-doc{font-size:.75rem;color:var(--testo-tenue);border:1px solid var(--bordo);border-radius:4px;padding:0 .3rem}
+.documenti .non-disp,.nota-doc{color:var(--testo-tenue)}
