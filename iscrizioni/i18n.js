@@ -370,7 +370,7 @@ es: {
   ok_edit: "Cambios guardados.", edit_mode: "Estás modificando la inscripción {c}.", new_entry: "Nueva inscripción",
   err_req: "Campo obligatorio", err_email: "Correo electrónico no válido", err_date: "Fecha no válida", err_year: "Año no válido",
   err_lic: "La licencia FIC tiene 6 cifras", err_age_1x: "Edad no admitida en el skiff de 6000 m (mínimo Under 17). Cadetti y Allievi compiten en 1000 m.",
-  err_age_1000: "Edad no admitida en la regata juvenil de 1000 m (solo Cadetti y Allievi).", err_none: "Añade al menos un bote.",
+  err_age_1000: "Edad no admitida en la regata juvenil de 1000 m (solo Cadetti y Allievi).", err_none: "Añade al menos una embarcación.",
   err_decl: "Marca las declaraciones obligatorias.", err_form: "Revisa los campos marcados en rojo.",
   err_dup: "Este deportista aparece dos veces en la misma regata.", err_net: "No se pudo enviar. Inténtalo de nuevo en un momento.",
   warn_dup_crew: "Deportista en más de una tripulación: correcto solo si es intencionado.",
