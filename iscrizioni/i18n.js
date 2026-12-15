@@ -279,11 +279,11 @@ nl: {
 },
 cs: {
   title: "Přihlášky", choose_lang: "Jazyk",
-  intro: "Na této stránce může jedna kontaktní osoba přihlásit více skifařů a posádek najednou. Po odeslání dostanete e-mail se shrnutím a osobním odkazem, přes který můžete přihlášku upravovat až do uzávěrky.",
-  official_note: "Oficiální rozpis a pravidla regaty jsou v italštině: v případě pochybností platí italský text.",
-  docs: "Rozpis a pravidla regaty", demo: "ZKUŠEBNÍ REŽIM: nic se neukládá ani neodesílá.",
-  closes: "Přihlášky do {d}. Snížené startovné do {r}.", closed: "Přihlášky jsou uzavřeny.",
-  sec_ref: "1. Kontaktní osoba", ref_hint: "Osoba, která bude dostávat veškeré informace: trenér, zástupce klubu nebo sám závodník.",
+  intro: "Prostřednictvím této stránky může kontaktní osoba přihlásit více jednotlivců i posádek v rámci jednoho odeslání. Po odeslání obdržíte e-mail se souhrnem přihlášky a osobním odkazem, pomocí kterého můžete přihlášku upravovat až do uzávěrky přihlášek.",
+  official_note: "Oficiální propozice a závodní řád jsou k dispozici pouze v italštině. V případě nejasností je rozhodující italské znění.",
+  docs: "Propozice a závodní řád", demo: "ZKUŠEBNÍ REŽIM: nic se neukládá ani neodesílá.",
+  closes: "Přihlášky jsou otevřené do {d}. Zvýhodněné startovné při přihlášení do {r}.", closed: "Přihlášky jsou uzavřeny.",
+  sec_ref: "1. Kontaktní osoba pro přihlášku", ref_hint: "Osoba, která bude přijímat veškerá sdělení. Může se jednat o trenéra, funkcionáře klubu nebo samotného sportovce.",
   surname: "Příjmení", name: "Jméno", email: "E-mail", phone: "Telefon (s mezinárodní předvolbou)", ref_club: "Klub, který zastupujete",
   sec_entries: "2. Závody", entries_hint: "Přidejte všechny lodě, které chcete přihlásit.",
   add_1x: "+ Skif 6000 m", add_1000: "+ Mládež 1000 m", add_8: "+ Osma 6000 m", add_pr3: "+ PR3ii 1000 m",
@@ -305,11 +305,11 @@ cs: {
   crew_sex: "Hodnocení", crew_M: "Muži", crew_F: "Ženy", crew_O: "Mix (Masters s nejméně 4 veslařkami)",
   crew_mixed: "Smíšená posádka: hodnocena mezi muži.", pr3_single: "Jediná kategorie bez rozlišení věku a pohlaví.",
   univ_decl: "Prohlašuji, že nejméně 5 členů posádky je v aktuálním akademickém roce zapsáno na vysoké škole.",
-  sec_sum: "3. Shrnutí a startovné", fee: "Startovné", early: "snížené", late: "plné", discount: "sleva 15 € (přihlášen/a i na osmě)",
+  sec_sum: "3. Souhrn a startovné", fee: "Startovné", early: "snížené", late: "plné", discount: "sleva 15 € (přihlášen/a i na osmě)",
   total: "Celkem k úhradě", paid: "Již zaplaceno", to_pay: "Zbývá uhradit", per_athlete: "{n} závodníků × {p} €",
-  pay_title: "Platba", pay_bank: "Bankovním převodem", pay_satispay: "Přes Satispay", satispay_btn: "Zaplatit přes Satispay", satispay_note: "Do zprávy k platbě uveďte: {c}", beneficiary: "Příjemce", reason: "Zpráva pro příjemce",
-  pay_note: "Platbu je třeba provést v termínech stanovených rozpisem regaty. Při neúčasti se startovné nevrací.",
-  receipt: "Doklady o platbě (PDF nebo obrázky, max. 5 MB každý)", receipt_later: "Můžete nahrát více dokladů, i později přes odkaz v potvrzovacím e-mailu.", receipts_done: "Již nahrané doklady",
+  pay_title: "Platba", pay_bank: "Bankovním převodem", pay_satispay: "Pomocí Satispay", satispay_btn: "Zaplatit přes Satispay", satispay_note: "Do zprávy k platbě uveďte následující údaj: {c}", beneficiary: "Příjemce", reason: "Zpráva pro příjemce",
+  pay_note: "Platbu je nutné provést ve lhůtách stanovených v propozicích závodu. V případě neúčasti se startovné nevrací.",
+  receipt: "Potvrzení o bankovních převodech (PDF nebo obrázky, max. 5 MB každý soubor)", receipt_later: "Můžete nahrát více souborů, a to i později prostřednictvím odkazu v potvrzovacím e-mailu.", receipts_done: "Již nahrané doklady",
   sec_decl: "4. Prohlášení",
   submit: "Odeslat přihlášku", save: "Uložit změny", sending: "Odesílá se…",
   ok_title: "Přihláška přijata!", ok_text: "Kód přihlášky: {c}. Poslali jsme e-mail na {e} se shrnutím a odkazem pro úpravy.",
@@ -323,13 +323,13 @@ cs: {
   cat: {S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Vysokoškoláci", VT: "Masters", CD: "Cadetti (14)", AC: "Allievi C (13)", B2: "Allievi B2 (12)", B1: "Allievi B1 (11)", PR3: "PR3ii"},
   master: "Masters {x}",
   decl: {
-    bando: "Prohlašuji, že jsem si přečetl/a rozpis a pravidla regaty, souhlasím s nimi a seznámil/a jsem s nimi přihlášené závodníky, že uvedené údaje jsou pravdivé a že jsem oprávněn/a přihlásit uvedené závodníky.",
+    bando: "Prohlašuji, že jsem si přečetl/a propozice závodu a závodní řád a souhlasím s nimi, že jsem s nimi seznámil/a přihlašované sportovce, že uvedené údaje jsou pravdivé a že jsem oprávněn/a přihlásit uvedené sportovce.",
     privacy: "Přečetl/a jsem si informace o zpracování osobních údajů.",
-    foto: "Během akce budou pořizovány fotografie a videa, které mohou být zveřejněny na webu a sociálních sítích akce."
+    foto: "Během akce budou pořizovány fotografie a videozáznamy, které mohou být zveřejněny na webových stránkách a sociálních sítích akce."
   },
-  privacy_show: "Zobrazit informace",
-  privacy_text: "Správcem osobních údajů je {t}, pořadatel akce (kontakt: {e}). Údaje uvedené v tomto formuláři o kontaktní osobě a závodnících, včetně nezletilých přihlášených se souhlasem jejich zákonných zástupců, slouží k vyřízení přihlášky a k průběhu regaty, k předání přihlášek a výsledků Italskému veslařskému svazu (FIC), jak to vyžadují svazové regaty, a ke zveřejnění seznamu přihlášených, startovních listin a výsledků (jméno, klub, země, kategorie, časy). Zpracování je nezbytné pro vyřízení požadované přihlášky. E-maily, telefonní čísla, data narození a doklady o platbě vidí jen pořadatelé. Údaje se uchovávají ve službách Google po dobu nezbytnou pro akci a v případě výsledků v historickém archivu regaty. Kdykoli můžete požádat o přístup ke svým údajům, jejich opravu nebo výmaz napsáním na {e} a můžete podat stížnost u italského dozorového úřadu (Garante per la protezione dei dati personali).",
-  privacy_archive: "Jméno, licence a klub závodníků zůstávají také v interním archivu akce pro další ročníky.", privacy_full: "Úplné informace (v angličtině)"
+  privacy_show: "Přečíst informace o zpracování osobních údajů",
+  privacy_text: "Správcem osobních údajů je {t}, pořadatel akce (kontakt: {e}). Údaje zadané v tomto formuláři, týkající se kontaktní osoby a sportovců, včetně nezletilých přihlášených osobou, která k tomu má souhlas, slouží k zajištění přihlášek a průběhu závodu, k předávání údajů o přihlášených účastnících a výsledků Italské veslařské federaci v souladu s pravidly platnými pro federální závody a ke zveřejnění seznamu přihlášených, startovní listiny a výsledků (jméno, klub, země, kategorie, časy). Zpracování údajů je nezbytné pro vyřízení požadované přihlášky. E-mailové adresy, telefonní čísla, data narození a potvrzení o platbách jsou přístupné pouze pořadatelům. Údaje jsou uchovávány prostřednictvím služeb Google po dobu nezbytnou pro pořádání akce; výsledky jsou uchovávány v historickém archivu závodu. Dotčené osoby mohou kdykoli požádat o přístup ke svým osobním údajům, jejich opravu nebo výmaz zasláním žádosti na adresu {e}. Mohou také podat stížnost u italského úřadu pro ochranu osobních údajů (Garante per la protezione dei dati personali).",
+  privacy_archive: "Jména, registrační čísla a klubová příslušnost sportovců zůstávají rovněž v interním archivu akce pro potřeby dalších ročníků.", privacy_full: "Úplné informace o zpracování osobních údajů (v angličtině)"
 },
 es: {
   title: "Inscripciones", choose_lang: "Idioma",
