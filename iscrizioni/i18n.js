@@ -333,13 +333,13 @@ cs: {
 },
 es: {
   title: "Inscripciones", choose_lang: "Idioma",
-  intro: "En esta página un responsable puede inscribir varios skiffs y tripulaciones en un solo envío. Tras el envío recibirás un correo con el resumen y un enlace personal para modificar la inscripción hasta el cierre.",
-  official_note: "El anuncio de regata y el reglamento oficiales están en italiano: en caso de duda prevalece el texto italiano.",
-  docs: "Anuncio de regata y reglamento", demo: "MODO DE PRUEBA: no se guarda ni se envía nada.",
-  closes: "Inscripciones abiertas hasta el {d}. Cuota reducida hasta el {r}.", closed: "Las inscripciones están cerradas.",
-  sec_ref: "1. Responsable de la inscripción", ref_hint: "La persona que recibirá todas las comunicaciones: entrenador, directivo o el propio deportista.",
+  intro: "Desde esta página, una persona de contacto puede inscribir a varios participantes individuales y equipos en un solo envío. Una vez enviado el formulario, recibirás un correo electrónico con el resumen y un enlace personal que te permitirá modificar la inscripción hasta el cierre del plazo.",
+  official_note: "La convocatoria y el reglamento oficiales están disponibles únicamente en italiano. En caso de duda, prevalecerá el texto en italiano.",
+  docs: "Convocatoria y reglamento", demo: "MODO DE PRUEBA: no se guarda ni se envía nada.",
+  closes: "Inscripciones abiertas hasta el {d}. Cuota reducida para inscripciones hasta el {r}.", closed: "Las inscripciones están cerradas.",
+  sec_ref: "1. Persona de contacto para la inscripción", ref_hint: "La persona que recibirá las comunicaciones. Puede ser un entrenador, un responsable del club o el propio deportista.",
   surname: "Apellidos", name: "Nombre", email: "Correo electrónico", phone: "Teléfono (con prefijo internacional)", ref_club: "Club al que representas",
-  sec_entries: "2. Regatas", entries_hint: "Añade todos los botes que quieras inscribir.",
+  sec_entries: "2. Regatas", entries_hint: "Añade todas las embarcaciones que quieras inscribir.",
   add_1x: "+ Skiff 6000 m", add_1000: "+ Jóvenes 1000 m", add_8: "+ Ocho 6000 m", add_pr3: "+ PR3ii 1000 m",
   race_1x: "Italian Sculling Challenge – skiff 6000 m", race_1000: "Memorial don Angelo Villa – jóvenes 1000 m (Cadetti, Allievi)",
   race_8: "Orta Lake Eights Challenge – ocho 6000 m", race_pr3: "Memorial don Angelo Villa – PR3ii 1000 m (yola 4x+)",
@@ -359,11 +359,11 @@ es: {
   crew_sex: "Clasificación", crew_M: "Masculino", crew_F: "Femenino", crew_O: "Mixto (Máster con al menos 4 remeras)",
   crew_mixed: "Tripulación mixta: se clasifica en masculino.", pr3_single: "Categoría única, sin distinción de edad ni sexo.",
   univ_decl: "Declaro que al menos 5 deportistas de la tripulación están matriculados en la universidad en el curso académico actual.",
-  sec_sum: "3. Resumen y cuota", fee: "Cuota", early: "cuota reducida", late: "cuota completa", discount: "descuento de 15 € (inscrito también en el ocho)",
+  sec_sum: "3. Resumen y cuota de inscripción", fee: "Cuota", early: "cuota reducida", late: "cuota completa", discount: "descuento de 15 € (inscrito también en el ocho)",
   total: "Total a pagar", paid: "Ya pagado", to_pay: "Queda por pagar", per_athlete: "{n} deportistas × {p} €",
-  pay_title: "Pago", pay_bank: "Por transferencia bancaria", pay_satispay: "Con Satispay", satispay_btn: "Pagar con Satispay", satispay_note: "Indica el concepto en el mensaje del pago: {c}", beneficiary: "Beneficiario", reason: "Concepto",
-  pay_note: "El pago debe hacerse dentro de los plazos previstos en el anuncio de regata. En caso de no participación la cuota no se reembolsa.",
-  receipt: "Justificantes de transferencia (PDF o imágenes, máx. 5 MB cada uno)", receipt_later: "Puedes subir más de uno, también más tarde desde el enlace del correo de confirmación.", receipts_done: "Justificantes ya subidos",
+  pay_title: "Pago", pay_bank: "Mediante transferencia bancaria", pay_satispay: "Con Satispay", satispay_btn: "Pagar con Satispay", satispay_note: "En el mensaje del pago, indica el siguiente concepto: {c}", beneficiary: "Beneficiario", reason: "Concepto",
+  pay_note: "El pago debe efectuarse dentro de los plazos establecidos en la Convocatoria de la Regata. En caso de no participación, la cuota de inscripción no será reembolsada.",
+  receipt: "Justificantes de transferencias bancarias (PDF o imágenes, máximo 5 MB cada uno)", receipt_later: "Puedes subir varios archivos, también más adelante a través del enlace incluido en el correo electrónico de confirmación.", receipts_done: "Justificantes ya subidos",
   sec_decl: "4. Declaraciones",
   submit: "Enviar inscripción", save: "Guardar cambios", sending: "Enviando…",
   ok_title: "¡Inscripción recibida!", ok_text: "Código de inscripción: {c}. Hemos enviado un correo a {e} con el resumen y el enlace para modificarla.",
@@ -377,12 +377,12 @@ es: {
   cat: {S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitarios", VT: "Máster", CD: "Cadetti (14)", AC: "Allievi C (13)", B2: "Allievi B2 (12)", B1: "Allievi B1 (11)", PR3: "PR3ii"},
   master: "Máster {x}",
   decl: {
-    bando: "Declaro haber leído y aceptar el anuncio de regata y el reglamento y haberlos dado a conocer a los deportistas que inscribo, que los datos introducidos son verídicos y que estoy autorizado a inscribir a los deportistas indicados.",
+    bando: "Declaro que he leído y acepto la Convocatoria y el Reglamento de la Regata, que he informado de su contenido a los deportistas que inscribo, que los datos facilitados son verídicos y que estoy autorizado/a para inscribir a los deportistas indicados.",
     privacy: "He leído la información sobre el tratamiento de datos personales.",
-    foto: "Durante el evento se tomarán fotos y vídeos que podrán publicarse en la web y en las redes sociales del evento."
+    foto: "Durante el evento se realizarán fotografías y vídeos que podrán publicarse en la página web y en las redes sociales del evento."
   },
-  privacy_show: "Leer la información",
-  privacy_text: "El responsable del tratamiento es {t}, organizador del evento (contacto: {e}). Los datos introducidos en este formulario, del responsable y de los deportistas, incluidos los menores inscritos con el consentimiento de quienes ejercen la patria potestad, sirven para gestionar la inscripción y el desarrollo de la regata, para comunicar inscripciones y resultados a la Federación Italiana de Remo (FIC) como exigen las regatas federales, y para publicar la lista de inscritos, las listas de salida y los resultados (nombre, club, país, categoría, tiempos). El tratamiento es necesario para tramitar la inscripción solicitada. Los correos, teléfonos, fechas de nacimiento y justificantes solo son visibles para los organizadores. Los datos se conservan en servicios de Google durante el tiempo necesario para el evento y, en el caso de los resultados, en el archivo histórico de la regata. En cualquier momento puedes solicitar el acceso, la rectificación o la supresión de tus datos escribiendo a {e}, y presentar una reclamación ante la autoridad italiana de protección de datos (Garante per la protezione dei dati personali).",
-  privacy_archive: "El nombre, la licencia y el club de los deportistas se conservan también en el archivo interno del evento para ediciones posteriores.", privacy_full: "Información completa (en inglés)"
+  privacy_show: "Leer la información sobre privacidad",
+  privacy_text: "El responsable del tratamiento de los datos es {t}, organizador del evento (contacto: {e}). Los datos introducidos en este formulario, tanto de la persona de contacto como de los deportistas, incluidos los menores inscritos por una persona que cuente con la autorización necesaria, se utilizan para gestionar las inscripciones y el desarrollo de la competición, comunicar los datos de los participantes y los resultados a la Federación Italiana de Remo, conforme a lo previsto para las regatas federadas, y publicar la lista de inscritos, la lista de salida y los resultados (nombre, club, país, categoría y tiempos). El tratamiento de los datos es necesario para gestionar la inscripción solicitada. Las direcciones de correo electrónico, los números de teléfono, las fechas de nacimiento y los justificantes de pago solo son accesibles para los organizadores. Los datos se conservan en los servicios de Google durante el tiempo necesario para la celebración del evento y, en el caso de los resultados, en el archivo histórico de la regata. En cualquier momento, los interesados pueden solicitar el acceso, la rectificación o la supresión de sus datos personales escribiendo a {e}. También pueden presentar una reclamación ante la autoridad italiana de protección de datos personales (Garante per la protezione dei dati personali).",
+  privacy_archive: "Los nombres, números de licencia y clubes de los deportistas también se conservarán en el archivo interno del evento para futuras ediciones.", privacy_full: "Información completa sobre privacidad (en inglés)"
 }
 };
