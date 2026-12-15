@@ -171,11 +171,11 @@ de: {
 },
 fr: {
   title: "Inscriptions", choose_lang: "Langue",
-  intro: "Sur cette page, un responsable peut inscrire plusieurs skiffs et équipages en un seul envoi. Après l'envoi, vous recevrez un e-mail avec le récapitulatif et un lien personnel pour modifier l'inscription jusqu'à la clôture.",
-  official_note: "L'avant-programme et le règlement officiels sont en italien : en cas de doute, le texte italien fait foi.",
-  docs: "Avant-programme et règlement", demo: "MODE TEST : rien n'est enregistré ni envoyé.",
+  intro: "Depuis cette page, un responsable peut inscrire plusieurs athlètes individuels et équipages en un seul envoi. Après l'envoi du formulaire, vous recevrez un e-mail récapitulatif ainsi qu'un lien personnel vous permettant de modifier l'inscription jusqu'à la clôture des inscriptions.",
+  official_note: "L'avis de régate et le règlement de la régate officiels sont disponibles uniquement en italien. En cas de doute, seule la version italienne fait foi.",
+  docs: "Avis de régate et règlement de la régate", demo: "MODE TEST : rien n'est enregistré ni envoyé.",
   closes: "Inscriptions ouvertes jusqu'au {d}. Tarif réduit jusqu'au {r}.", closed: "Les inscriptions sont closes.",
-  sec_ref: "1. Responsable de l'inscription", ref_hint: "La personne qui recevra toutes les communications : entraîneur, dirigeant ou l'athlète lui-même.",
+  sec_ref: "1. Responsable de l'inscription", ref_hint: "La personne qui recevra les communications. Il peut s'agir d'un entraîneur, d'un dirigeant ou de l'athlète lui-même.",
   surname: "Nom", name: "Prénom", email: "E-mail", phone: "Téléphone (avec indicatif international)", ref_club: "Club que vous représentez",
   sec_entries: "2. Courses", entries_hint: "Ajoutez tous les bateaux que vous souhaitez inscrire.",
   add_1x: "+ Skiff 6000 m", add_1000: "+ Jeunes 1000 m", add_8: "+ Huit 6000 m", add_pr3: "+ PR3ii 1000 m",
@@ -197,11 +197,11 @@ fr: {
   crew_sex: "Classement", crew_M: "Hommes", crew_F: "Femmes", crew_O: "Mixte (Masters avec au moins 4 rameuses)",
   crew_mixed: "Équipage mixte : classé chez les hommes.", pr3_single: "Catégorie unique, sans distinction d'âge ni de sexe.",
   univ_decl: "Je déclare qu'au moins 5 athlètes de l'équipage sont inscrits à l'université pour l'année académique en cours.",
-  sec_sum: "3. Récapitulatif et frais", fee: "Frais", early: "tarif réduit", late: "tarif plein", discount: "réduction de 15 € (inscrit aussi en huit)",
+  sec_sum: "3. Récapitulatif et frais d'inscription", fee: "Frais", early: "tarif réduit", late: "tarif plein", discount: "réduction de 15 € (inscrit aussi en huit)",
   total: "Total à payer", paid: "Déjà payé", to_pay: "Reste à payer", per_athlete: "{n} athlètes × {p} €",
-  pay_title: "Paiement", pay_bank: "Par virement bancaire", pay_satispay: "Avec Satispay", satispay_btn: "Payer avec Satispay", satispay_note: "Indiquez le libellé dans le message du paiement : {c}", beneficiary: "Bénéficiaire", reason: "Libellé du virement",
-  pay_note: "Le paiement doit être effectué dans les délais prévus par l'avant-programme. Les frais ne sont pas remboursés en cas de non-participation.",
-  receipt: "Justificatifs de virement (PDF ou images, max 5 Mo chacun)", receipt_later: "Vous pouvez en télécharger plusieurs, y compris plus tard grâce au lien de l'e-mail de confirmation.", receipts_done: "Justificatifs déjà téléchargés",
+  pay_title: "Paiement", pay_bank: "Par virement bancaire", pay_satispay: "Avec Satispay", satispay_btn: "Payer avec Satispay", satispay_note: "Veuillez indiquer le motif suivant dans le message du paiement : {c}", beneficiary: "Bénéficiaire", reason: "Motif du paiement",
+  pay_note: "Le paiement doit être effectué dans les délais prévus par l'avis de régate. En cas de non-participation, les frais d'inscription ne seront pas remboursés.",
+  receipt: "Justificatifs des virements bancaires (PDF ou images, 5 Mo maximum chacun)", receipt_later: "Vous pouvez télécharger plusieurs fichiers, y compris ultérieurement à l'aide du lien figurant dans l'e-mail de confirmation.", receipts_done: "Justificatifs déjà téléchargés",
   sec_decl: "4. Déclarations",
   submit: "Envoyer l'inscription", save: "Enregistrer les modifications", sending: "Envoi en cours…",
   ok_title: "Inscription reçue !", ok_text: "Code d'inscription : {c}. Nous avons envoyé un e-mail à {e} avec le récapitulatif et le lien pour la modifier.",
@@ -215,13 +215,13 @@ fr: {
   cat: {S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitaires", VT: "Masters", CD: "Cadetti (14)", AC: "Allievi C (13)", B2: "Allievi B2 (12)", B1: "Allievi B1 (11)", PR3: "PR3ii"},
   master: "Masters {x}",
   decl: {
-    bando: "Je déclare avoir lu et accepter l'avant-programme et le règlement de la régate et les avoir portés à la connaissance des athlètes que j'inscris, que les données saisies sont exactes et que je suis autorisé à inscrire les athlètes indiqués.",
-    privacy: "J'ai lu la notice sur la protection des données personnelles.",
-    foto: "Des photos et vidéos seront réalisées pendant la manifestation et pourront être publiées sur le site et les réseaux sociaux de l'événement."
+    bando: "Je déclare avoir lu et accepter l'avis de régate et le règlement de la régate, en avoir informé les athlètes que j'inscris, certifier que les informations fournies sont exactes et être autorisé(e) à inscrire les athlètes indiqués.",
+    privacy: "J'ai lu la notice relative au traitement des données personnelles.",
+    foto: "Des photos et des vidéos seront prises pendant la manifestation et pourront être publiées sur le site internet et les réseaux sociaux de l'événement."
   },
-  privacy_show: "Lire la notice",
-  privacy_text: "Le responsable du traitement est {t}, organisateur de la manifestation (contact : {e}). Les données saisies dans ce formulaire, concernant le responsable et les athlètes, y compris les mineurs inscrits avec l'accord des titulaires de l'autorité parentale, servent à gérer l'inscription et le déroulement de la régate, à transmettre les inscriptions et les résultats à la Fédération italienne d'aviron (FIC) comme le prévoient les régates fédérales, et à publier la liste des inscrits, les listes de départ et les résultats (nom, club, pays, catégorie, temps). Le traitement est nécessaire pour donner suite à l'inscription demandée. Les adresses e-mail, numéros de téléphone, dates de naissance et justificatifs ne sont visibles que par les organisateurs. Les données sont conservées sur des services Google le temps nécessaire à la manifestation et, pour les résultats, dans les archives de la régate. Vous pouvez à tout moment demander l'accès à vos données, leur rectification ou leur effacement en écrivant à {e}, et introduire une réclamation auprès de l'autorité italienne de protection des données (Garante per la protezione dei dati personali).",
-  privacy_archive: "Le nom, la licence et le club des athlètes sont aussi conservés dans les archives internes de la manifestation pour les éditions suivantes.", privacy_full: "Notice complète (en anglais)"
+  privacy_show: "Lire la notice relative à la confidentialité",
+  privacy_text: "Le responsable du traitement des données est {t}, organisateur de la manifestation (contact : {e}). Les données saisies dans ce formulaire, concernant le responsable de l'inscription et les athlètes, y compris les mineurs inscrits par une personne disposant de l'autorisation nécessaire, sont utilisées pour gérer les inscriptions et le déroulement de la compétition, transmettre les informations relatives aux participants et les résultats à la Fédération italienne d'aviron, conformément aux dispositions applicables aux régates fédérales, et publier la liste des inscrits, la liste de départ et les résultats (nom, club, pays, catégorie, temps). Le traitement des données est nécessaire pour donner suite à la demande d'inscription. Les adresses e-mail, numéros de téléphone, dates de naissance et justificatifs de paiement restent accessibles uniquement aux organisateurs. Les données sont conservées sur les services Google pendant la durée nécessaire à l'organisation de la manifestation et, pour les résultats, dans les archives historiques de la régate. À tout moment, les personnes concernées peuvent demander l'accès à leurs données personnelles, leur rectification ou leur suppression en écrivant à {e}. Elles peuvent également introduire une réclamation auprès de l'autorité italienne de protection des données personnelles (Garante per la protezione dei dati personali).",
+  privacy_archive: "Le nom, le numéro de licence et le club des athlètes sont également conservés dans les archives internes de la manifestation pour les éditions suivantes.", privacy_full: "Notice complète sur la confidentialité (en anglais)"
 },
 nl: {
   title: "Inschrijvingen", choose_lang: "Taal",
