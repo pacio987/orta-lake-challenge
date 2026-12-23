@@ -169,9 +169,9 @@
     }
 
     var pr = D.promemoria || { date: [] };
-    if (pr.date && pr.date.length) box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Promemoria di pagamento automatici" }),
-      el("p", {}, [pr.attivo ? "Attivi: " : "Non ancora attivi (menu OLC del Foglio > Attiva promemoria di pagamento e calendario). Date: ",
-        pr.date.map(data).join(" e ") + ", a chi non ha ancora pagato tutto e non ha caricato una ricevuta.",
+    if (pr.date && pr.date.length) box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Promemoria di pagamento automatico" }),
+      el("p", {}, [pr.attivo ? "Attivo: parte " : "Non ancora attivo (menu OLC del Foglio > Attiva promemoria di pagamento e calendario). Partirà ",
+        "mercoledì " + pr.date.map(data).join(" e ") + ", prima della chiusura, a chi non ha ancora pagato tutto e non ha caricato una ricevuta.",
         pr.segnaposto ? " Con segnaposto = SI (date provvisorie) non parte nessuna mail." : ""])]));
 
     var lim = D.impostazioni.limiti, c = el("div", { class: "card" }, [el("h2", { text: "Iscritti rispetto ai limiti del Bando" })]);
