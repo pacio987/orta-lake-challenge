@@ -8,6 +8,7 @@
   var CFG = null, LANG = "it", EDIT = null, CREATED = null, ORG = null;
   var S = { ref: { cognome: "", nome: "", email: "", telefono: "", club: club0() }, entries: [], decl: {}, ricevute: [] };
   var uid = 0;
+  var BOZZA = null, BASE = "", BOZZA_T = null, BOZZA_OFF = false;
 
   // ---------- utilità ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -414,13 +415,14 @@
     box.push(el("small", { class: "paynote", text: T("pay_note") }));
     $("#pay").appendChild(el("div", { class: "paybox" }, box));
     renderDecl();
+    salvaBozza();
   }
   function renderDecl() {
     var box = $("#decl"); box.innerHTML = "";
     activeDecl().forEach(function (d) {
       var txtd = T("decl." + d.id);
       if (d.tipo === "avviso") { box.appendChild(el("p", { class: "notice", text: txtd })); return; }
-      var kids = [el("input", { type: "checkbox", checked: !!S.decl[d.id], onchange: function () { S.decl[d.id] = this.checked; clearErr("decl." + d.id); } }),
+      var kids = [el("input", { type: "checkbox", checked: !!S.decl[d.id], onchange: function () { S.decl[d.id] = this.checked; clearErr("decl." + d.id); salvaBozza(); } }),
         el("span", { text: txtd + (d.obbligatoria ? " *" : "") })];
       box.appendChild(field("", el("label", { class: "chk decl" }, kids), "decl." + d.id));
       if (d.tipo === "informativa") box.appendChild(el("details", { class: "notice" }, [el("summary", { text: T("privacy_show") }),
@@ -438,6 +440,9 @@
     if (CFG.segnaposto) ban.appendChild(el("div", { class: "banner warn", text: "Date e quote provvisorie (Bando 2026) – da aggiornare per il 2027." }));
     ban.appendChild(el("div", { class: "banner", text: T("closes", { d: fmtDate(CFG.chiusura), r: fmtDate(CFG.data_limite_ridotta) }) }));
     if (EDIT) ban.appendChild(el("div", { class: "banner ok", text: T("edit_mode", { c: EDIT.codice }) }));
+    if (BOZZA) ban.appendChild(el("div", { class: "banner warn bozza" }, [el("span", { text: T(EDIT ? "draft_found_edit" : "draft_found", { d: dataOra(BOZZA.salvata) }) + " " }),
+      el("button", { type: "button", class: "lnk", text: T("draft_resume"), onclick: riprendiBozza }), " · ",
+      el("button", { type: "button", class: "lnk", text: T("draft_discard"), onclick: scartaBozza })]));
     if (ORG && EDIT) ban.appendChild(el("div", { class: "banner warn" }, [
       el("b", { text: "Modalità organizzatore. " }), "Le modifiche vengono registrate come fatte dall'organizzazione e si possono salvare anche dopo la chiusura delle iscrizioni.",
       el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: ORG.mail, onchange: function () { ORG.mail = this.checked; } }), "Invia la mail di conferma al referente"])]));
@@ -455,9 +460,48 @@
     $("#h-sum").textContent = T("sec_sum"); $("#h-decl").textContent = T("sec_decl");
     $("#l-receipt").textContent = T("receipt"); $("#s-receipt").textContent = T("receipt_later"); renderReceipts();
     $("#submit").textContent = EDIT ? T("save") : T("submit");
+    $("#draft-note").textContent = ORG ? "" : T("draft_note");
     renderEntries();
   }
   function setLang(l) { LANG = l; try { localStorage.setItem("olc_lang", l); } catch (e) {} renderAll(); }
+
+  // ---------- bozza salvata sul dispositivo ----------
+  // Finché il referente non invia, il modulo si salva nel browser (solo su quel dispositivo) e si può riprendere.
+  function chiaveBozza() { return "olc_bozza_" + CFG.edizione + "_" + (EDIT ? EDIT.token : "nuova"); }
+  function statoBozza() {
+    return JSON.stringify({ ref: S.ref, decl: S.decl, entries: S.entries.map(function (e) { var c = {}; for (var k in e) if (k !== "id") c[k] = e[k]; return c; }) });
+  }
+  function scriviBozza() {
+    BOZZA_T = null;
+    if (BOZZA_OFF || BOZZA || ORG || !CFG) return;
+    try {
+      var st = statoBozza();
+      if (st === BASE) localStorage.removeItem(chiaveBozza());
+      else localStorage.setItem(chiaveBozza(), JSON.stringify({ salvata: new Date().toISOString(), stato: JSON.parse(st) }));
+    } catch (e) {}
+  }
+  function salvaBozza() { clearTimeout(BOZZA_T); BOZZA_T = setTimeout(scriviBozza, 400); }
+  function leggiBozza(modificata) {
+    var b = null; try { b = JSON.parse(localStorage.getItem(chiaveBozza()) || "null"); } catch (e) {}
+    if (!b || !b.stato) return null;
+    // se l'iscrizione è stata salvata dopo la bozza (anche dall'organizzazione) la bozza non serve più
+    if (modificata && new Date(b.salvata) <= new Date(modificata)) { try { localStorage.removeItem(chiaveBozza()); } catch (e) {} return null; }
+    if (JSON.stringify(b.stato) === BASE) return null;
+    return b;
+  }
+  function riprendiBozza() {
+    var st = BOZZA.stato; BOZZA = null;
+    S.ref = st.ref; S.decl = st.decl || {};
+    S.entries = (st.entries || []).map(function (e) { e.id = "e" + (++uid); return e; });
+    renderAll(); salvaBozza();
+  }
+  function scartaBozza() { BOZZA = null; try { localStorage.removeItem(chiaveBozza()); } catch (e) {} renderAll(); }
+  function cancellaBozza() { clearTimeout(BOZZA_T); BOZZA = null; try { localStorage.removeItem(chiaveBozza()); } catch (e) {} BASE = statoBozza(); }
+  function dataOra(iso) {
+    var d = new Date(iso), loc = LANG === "en" ? "en-GB" : LANG;
+    try { return d.toLocaleDateString(loc, { day: "2-digit", month: "2-digit", year: "numeric" }) + " " + d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }); }
+    catch (e) { return fmtDate(iso); }
+  }
 
   // ---------- invio ----------
   function payload() {
@@ -502,10 +546,12 @@
       .then(function (res) {
         btn.disabled = false; btn.textContent = EDIT ? T("save") : T("submit");
         if (!res.ok) { msg.appendChild(el("p", { class: "msg big", text: res.errore || T("err_net") })); return; }
+        cancellaBozza();
         if (EDIT) {
           EDIT.ricevute = res.ricevute || EDIT.ricevute; S.ricevute = []; $("#receipt").value = ""; renderReceipts();
           msg.appendChild(el("div", { class: "banner ok", text: T("ok_edit") })); return;
         }
+        BOZZA_OFF = true;
         document.querySelector("main").innerHTML = "";
         document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("ok_title") }), el("p", { text: T("ok_text", { c: res.codice, e: data.referente.email }) })]));
         window.scrollTo(0, 0);
@@ -533,7 +579,7 @@
   function loadEdit(token) {
     return fetch(API + "?azione=leggi&t=" + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (res) {
       if (!res.ok) return;
-      EDIT = { token: token, codice: res.codice, versato: res.versato || 0, ricevute: res.ricevute || [] }; CREATED = res.creata;
+      EDIT = { token: token, codice: res.codice, versato: res.versato || 0, ricevute: res.ricevute || [], modificata: res.modificata || "" }; CREATED = res.creata;
       var d = res.dati; LANG = d.lingua || LANG;
       S.ref = { cognome: d.referente.cognome, nome: d.referente.nome, email: d.referente.email, telefono: d.referente.telefono,
         club: { tipo: d.referente.nazione === "ITA" ? "ITA" : "EST", codice: d.referente.cod_societa, nome: d.referente.societa, nazione: d.referente.nazione } };
@@ -564,10 +610,13 @@
       return (tok && API) ? loadEdit(tok) : null;
     }).then(function () {
       var closed = new Date() > new Date(CFG.chiusura);
+      BASE = statoBozza();
+      if (!ORG && !closed) BOZZA = leggiBozza(EDIT ? EDIT.modificata : "");
       renderAll();
       if (closed && !(ORG && EDIT)) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); }
       $("#receipt").addEventListener("change", onReceipt);
       $("#submit").addEventListener("click", submit);
+      window.addEventListener("pagehide", function () { if (BOZZA_T) { clearTimeout(BOZZA_T); scriviBozza(); } });
     }).catch(function () { document.body.appendChild(el("p", { class: "msg big", text: T("err_net") })); });
   }
   document.addEventListener("DOMContentLoaded", start);

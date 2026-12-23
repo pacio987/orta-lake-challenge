@@ -65,6 +65,31 @@
     if (i.versato > 0) return ["pagata in parte", "att"];
     return ["da pagare", "no"];
   }
+  /** Stesso atleta (cognome, nome, anno) in due barche della stessa gara, anche da iscrizioni diverse;
+      «forse» quando cambia solo l'anno di nascita. Quelli segnati come «va bene» restano nascosti su questo dispositivo. */
+  function nrm(s) { return String(s == null ? "" : s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]+/g, " ").trim(); }
+  function okDoppi() { try { return JSON.parse(localStorage.getItem("olc_doppi_ok") || "{}"); } catch (e) { return {}; } }
+  function doppioni() {
+    var per = {}, ok = okDoppi(), out = [];
+    D.atleti.forEach(function (a) {
+      if (a.stato === "annullata" || !a.cognome) return;
+      var k = a.gara + "|" + nrm(a.cognome + " " + a.nome);
+      (per[k] = per[k] || []).push(a);
+    });
+    Object.keys(per).forEach(function (k) {
+      var l = per[k], barcheDiverse = {};
+      l.forEach(function (a) { barcheDiverse[a.barca_id] = 1; });
+      if (Object.keys(barcheDiverse).length < 2) return;
+      var anni = {}; l.forEach(function (a) { (anni[a.anno] = anni[a.anno] || []).push(a); });
+      Object.keys(anni).forEach(function (y) {
+        var g = anni[y], b = {}; g.forEach(function (a) { b[a.barca_id] = 1; });
+        if (Object.keys(b).length > 1) out.push({ chiave: k + "|" + y, tipo: "stesso", gara: l[0].gara, nome: g[0].cognome + " " + g[0].nome + " (" + y + ")", righe: g });
+      });
+      if (Object.keys(anni).length > 1) out.push({ chiave: k + "|anni", tipo: "forse", gara: l[0].gara, nome: l[0].cognome + " " + l[0].nome + " (anni " + Object.keys(anni).sort().join(", ") + ")", righe: l });
+    });
+    return out.filter(function (x) { return !ok[x.chiave + "|" + x.righe.map(function (a) { return a.barca_id; }).sort().join(",")]; });
+  }
+  function codiciDoppi() { var c = {}; doppioni().forEach(function (x) { x.righe.forEach(function (a) { c[a.codice] = 1; }); }); return c; }
   function daVerificare(codice) { return D.atleti.filter(function (a) { return a.codice === codice && a.stato !== "annullata" && String(a.da_verificare || "").trim(); }); }
   function nomeBarca(b) {
     if (b.gara === "8" || b.gara === "pr3") return (b.equipaggio ? "«" + b.equipaggio + "» " : "") + b.atleti.filter(function (a) { return a.posto !== "cox"; }).map(function (a) { return a.cognome; }).slice(0, 3).join(", ") + (b.atleti.length > 3 ? "…" : "");
@@ -98,9 +123,9 @@
   function mostra(v) {
     VISTA = v;
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === v); });
-    ["cruscotto", "iscrizioni", "pettorali", "risultati", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
+    ["cruscotto", "iscrizioni", "pagamenti", "pettorali", "risultati", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
     if (v !== "risultati" && window.OLCRisultati) OLCRisultati.ferma();
-    ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pettorali: vPettorali, risultati: function () { OLCRisultati.vista($("#v-risultati")); }, esporta: vEsporta })[v]();
+    ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pagamenti: function () { OLCPagamenti.vista($("#v-pagamenti")); }, pettorali: vPettorali, risultati: function () { OLCRisultati.vista($("#v-risultati")); }, esporta: vEsporta })[v]();
   }
 
   // ---------- cruscotto ----------
@@ -126,7 +151,28 @@
     scheda("Incassato", euro(inc), [el("div", { class: "lab", text: "su " + euro(tot) + " di quote · mancano " + euro(Math.max(0, tot - inc)) })]);
     scheda("Da pagare", daPag.length, [el("div", { class: "lab", text: conRic.length + " con ricevuta da controllare" })], function () { FILTRO.tipo = "dapagare"; mostra("iscrizioni"); });
     scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
+    var dop = doppioni();
+    scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
     box.appendChild(g);
+
+    if (dop.length) {
+      var cd = el("div", { class: "card" }, [el("h2", { text: "Possibili doppioni" }),
+        el("p", { class: "lab", text: "Lo stesso atleta compare in due barche della stessa gara, anche in iscrizioni diverse. Se va bene così (per esempio un timoniere in due otto di blocchi diversi), premi «va bene»: non verrà più segnalato su questo dispositivo." })]);
+      dop.forEach(function (x) {
+        var firma = x.chiave + "|" + x.righe.map(function (a) { return a.barca_id; }).sort().join(",");
+        cd.appendChild(el("div", { class: "barca" }, [el("b", { text: x.nome }), " · " + GARE[x.gara] + (x.tipo === "forse" ? " · forse la stessa persona, con anno di nascita diverso" : ""),
+          el("ul", {}, x.righe.map(function (a) { var i = iscr(a.codice) || {}; return el("li", {}, [el("a", { href: "#", text: a.codice, onclick: function (e) { e.preventDefault(); FILTRO.testo = a.codice; FILTRO.tipo = "tutte"; APERTE[a.codice] = true; mostra("iscrizioni"); } }),
+            " · referente " + (i.ref_cognome || "") + " " + (i.ref_nome || "") + (a.equipaggio ? " · «" + a.equipaggio + "»" : "") + (a.posto && a.posto !== "undefined" && a.gara !== "1x" && a.gara !== "1000" ? " · posto " + a.posto : "") + " · nato " + a.anno]); })),
+          el("button", { class: "sec", text: "va bene", onclick: function () { var o = okDoppi(); o[firma] = 1; try { localStorage.setItem("olc_doppi_ok", JSON.stringify(o)); } catch (e) {} vCruscotto(); } })]));
+      });
+      box.appendChild(cd);
+    }
+
+    var pr = D.promemoria || { date: [] };
+    if (pr.date && pr.date.length) box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Promemoria di pagamento automatici" }),
+      el("p", {}, [pr.attivo ? "Attivi: " : "Non ancora attivi (menu OLC del Foglio > Attiva promemoria di pagamento e calendario). Date: ",
+        pr.date.map(data).join(" e ") + ", a chi non ha ancora pagato tutto e non ha caricato una ricevuta.",
+        pr.segnaposto ? " Con segnaposto = SI (date provvisorie) non parte nessuna mail." : ""])]));
 
     var lim = D.impostazioni.limiti, c = el("div", { class: "card" }, [el("h2", { text: "Iscritti rispetto ai limiti del Bando" })]);
     [["1x", "Singoli 6000 m"], ["8", "Otto"], ["8_org", "di cui con barca dell'organizzazione"], ["1000", "Giovanili 1000 m"], ["pr3", "PR3ii"]].forEach(function (x) {
@@ -151,6 +197,7 @@
     if (t === "ricevute" && !(residuo(i) > 0 && i.ricevute.length)) return false;
     if (t === "pagate" && !(i.quota > 0 && i.versato >= i.quota)) return false;
     if (t === "verificare" && !daVerificare(i.codice).length) return false;
+    if (t === "doppioni" && !codiciDoppi()[i.codice]) return false;
     if (FILTRO.gara && !i.gare.some(function (g) { return g.tipo === FILTRO.gara; })) return false;
     if (FILTRO.testo) {
       var q = FILTRO.testo.toLowerCase();
@@ -170,15 +217,16 @@
     f.appendChild(sel);
     box.appendChild(f);
     var chips = el("div", { class: "filtri" });
-    [["tutte", "Tutte"], ["dapagare", "Da pagare"], ["ricevute", "Ricevuta da controllare"], ["pagate", "Pagate"], ["verificare", "Da verificare"], ["annullate", "Annullate"]].forEach(function (c) {
+    [["tutte", "Tutte"], ["dapagare", "Da pagare"], ["ricevute", "Ricevuta da controllare"], ["pagate", "Pagate"], ["verificare", "Da verificare"], ["doppioni", "Possibili doppioni"], ["annullate", "Annullate"]].forEach(function (c) {
       chips.appendChild(el("button", { class: "chip" + (FILTRO.tipo === c[0] ? " on" : ""), text: c[1], onclick: function () { FILTRO.tipo = c[0]; vIscrizioni(); } }));
     });
     box.appendChild(chips);
     var lista = el("div", { id: "lista" }); box.appendChild(lista);
     elenco();
   }
+  var DOPPI = {};
   function elenco() {
-    var lista = $("#lista"); lista.innerHTML = "";
+    var lista = $("#lista"); lista.innerHTML = ""; DOPPI = codiciDoppi();
     var v = D.iscrizioni.filter(passaFiltro).sort(function (a, b) { return String(b.creata).localeCompare(String(a.creata)); });
     lista.appendChild(el("p", { class: "lab", text: v.length + " iscrizioni" }));
     if (!v.length) lista.appendChild(el("p", { class: "vuoto", text: "Nessuna iscrizione con questi filtri." }));
@@ -194,7 +242,8 @@
       el("div", { class: "chi" }, [el("b", { text: i.ref_cognome + " " + i.ref_nome }), el("small", { text: i.societa + (i.nazione && i.nazione !== "ITA" ? " (" + i.nazione + ")" : "") + " · " + gare })]),
       el("span", { class: "badge " + sp[1], text: sp[0] === "pagata in parte" ? "pagati " + euro(i.versato) + " su " + euro(i.quota) : sp[0] + (sp[0] === "da pagare" ? " " + euro(i.quota) : "") }),
       i.ricevute.length && residuo(i) > 0 && i.stato !== "annullata" ? el("span", { class: "badge att", text: i.ricevute.length + " ricevut" + (i.ricevute.length > 1 ? "e" : "a") }) : null,
-      ver.length ? el("span", { class: "badge att", text: "da verificare" }) : null
+      ver.length ? el("span", { class: "badge att", text: "da verificare" }) : null,
+      DOPPI[i.codice] ? el("span", { class: "badge no", text: "doppione?" }) : null
     ]);
     box.appendChild(riga);
     var dett = el("div", { class: "dett" }); box.appendChild(dett);
@@ -228,6 +277,11 @@
       dett.appendChild(ur);
     } else dett.appendChild(el("p", { class: "vuoto", text: "Nessuna ricevuta caricata." }));
 
+    var mv = (D.movimenti || []).filter(function (m) { return m.codice === i.codice; });
+    if (mv.length) {
+      dett.appendChild(el("h3", { text: "Movimenti registrati" }));
+      dett.appendChild(el("ul", {}, mv.map(function (m) { return el("li", { text: data(m.data) + " · " + euro(m.importo) + " · " + (m.fonte === "satispay" ? "Satispay" : "banca") + " · " + m.descrizione }); })));
+    }
     dett.appendChild(el("h3", { text: "Pagamento" }));
     var imp = el("input", { type: "number", min: "0", step: "1", value: i.versato || "" });
     var note = el("textarea", {}); note.value = i.note || "";
@@ -482,6 +536,7 @@
   // funzioni condivise con la scheda Risultati (risultati-portale.js)
   if (window.OLCRisultati) OLCRisultati.init({ API: API, op: op, el: el, msg: msg, scarica: scarica, csv: csv, pagina: pagina, esc: esc, catLabel: catLabel,
     D: function () { return D; }, vista: function () { return VISTA; } });
+  if (window.OLCPagamenti) OLCPagamenti.init({ op: op, el: el, msg: msg, caricaXLSX: caricaXLSX, ricarica: function () { return ricarica(); }, D: function () { return D; } });
   if (window.OLCArchivioPortale) OLCArchivioPortale.init({ API: API, op: op, el: el, msg: msg, scarica: scarica, catLabel: catLabel, D: function () { return D; } });
 
   // ---------- avvio ----------

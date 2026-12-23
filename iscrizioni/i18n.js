@@ -8,6 +8,8 @@ window.LINGUE = [
 
 window.I18N = {
 it: {
+  draft_found: "Hai un'iscrizione non ancora inviata, salvata su questo dispositivo il {d}.", draft_found_edit: "Hai modifiche non ancora salvate a questa iscrizione, del {d}.", draft_resume: "Riprendi", draft_discard: "Scarta",
+  draft_note: "Finché non invii, i dati inseriti restano salvati solo su questo dispositivo.",
   title: "Iscrizioni", choose_lang: "Lingua",
   intro: "Da questa pagina un referente può iscrivere più singolisti ed equipaggi in un solo invio. Dopo l'invio ricevi una mail con il riepilogo e un link personale per modificare l'iscrizione fino alla chiusura.",
   official_note: "Bando e Regolamento ufficiali sono in italiano: in caso di dubbio vale il testo italiano.",
@@ -62,6 +64,8 @@ it: {
   privacy_archive: "Nome, tessera e società degli atleti restano anche nell'archivio interno della manifestazione, per le edizioni successive.", privacy_full: "Informativa completa"
 },
 en: {
+  draft_found: "You have an entry that has not been submitted yet, saved on this device on {d}.", draft_found_edit: "You have unsaved changes to this entry from {d}.", draft_resume: "Resume", draft_discard: "Discard",
+  draft_note: "Until you submit, the data you enter is saved only on this device.",
   title: "Entries", choose_lang: "Language",
   intro: "On this page, a contact person can enter multiple individual athletes and crews in a single submission. After submitting the form, you will receive an e-mail with a summary and a personal link allowing you to modify the entry until entries close.",
   official_note: "The official Notice of Regatta and Regatta Rules are available in Italian only. In case of any discrepancy or doubt, the Italian version shall prevail.",
@@ -116,6 +120,8 @@ en: {
   privacy_archive: "Athletes' names, membership numbers and clubs will also remain in the event's internal archive for subsequent editions.", privacy_full: "Full Privacy Notice"
 },
 de: {
+  draft_found: "Sie haben eine noch nicht abgeschickte Meldung, die am {d} auf diesem Gerät gespeichert wurde.", draft_found_edit: "Sie haben noch nicht gespeicherte Änderungen an dieser Meldung vom {d}.", draft_resume: "Fortsetzen", draft_discard: "Verwerfen",
+  draft_note: "Bis Sie die Meldung abschicken, werden Ihre Eingaben nur auf diesem Gerät gespeichert.",
   title: "Meldungen", choose_lang: "Sprache",
   intro: "Über diese Seite kann eine Kontaktperson mehrere Einzelstarter und Mannschaften mit einer einzigen Übermittlung melden. Nach dem Absenden erhalten Sie eine E-Mail mit einer Zusammenfassung sowie einen persönlichen Link, über den Sie die Meldung bis zum Meldeschluss ändern können.",
   official_note: "Die offizielle Ausschreibung und die Regattaregeln sind ausschließlich auf Italienisch verfügbar. Im Zweifelsfall ist die italienische Fassung maßgeblich.",
@@ -170,6 +176,8 @@ de: {
   privacy_archive: "Die Namen, Lizenznummern und Vereinszugehörigkeiten der Athleten werden außerdem im internen Archiv der Veranstaltung für zukünftige Ausgaben gespeichert.", privacy_full: "Vollständige Datenschutzhinweise (auf Englisch)"
 },
 fr: {
+  draft_found: "Vous avez une inscription non encore envoyée, enregistrée sur cet appareil le {d}.", draft_found_edit: "Vous avez des modifications non enregistrées de cette inscription, datant du {d}.", draft_resume: "Reprendre", draft_discard: "Supprimer",
+  draft_note: "Tant que vous n'avez pas envoyé l'inscription, les données saisies sont enregistrées uniquement sur cet appareil.",
   title: "Inscriptions", choose_lang: "Langue",
   intro: "Depuis cette page, un responsable peut inscrire plusieurs athlètes individuels et équipages en un seul envoi. Après l'envoi du formulaire, vous recevrez un e-mail récapitulatif ainsi qu'un lien personnel vous permettant de modifier l'inscription jusqu'à la clôture des inscriptions.",
   official_note: "L'avis de régate et le règlement de la régate officiels sont disponibles uniquement en italien. En cas de doute, seule la version italienne fait foi.",
@@ -224,6 +232,8 @@ fr: {
   privacy_archive: "Le nom, le numéro de licence et le club des athlètes sont également conservés dans les archives internes de la manifestation pour les éditions suivantes.", privacy_full: "Notice complète sur la confidentialité (en anglais)"
 },
 nl: {
+  draft_found: "U heeft een nog niet verzonden inschrijving, op dit apparaat opgeslagen op {d}.", draft_found_edit: "U heeft nog niet opgeslagen wijzigingen in deze inschrijving van {d}.", draft_resume: "Verdergaan", draft_discard: "Verwijderen",
+  draft_note: "Zolang u niet verzendt, worden de ingevoerde gegevens alleen op dit apparaat bewaard.",
   title: "Inschrijvingen", choose_lang: "Taal",
   intro: "Via deze pagina kan één contactpersoon meerdere individuele deelnemers en ploegen in één keer inschrijven. Na het verzenden van het formulier ontvangt u een e-mail met een overzicht en een persoonlijke link waarmee u de inschrijving kunt wijzigen tot de sluiting van de inschrijvingstermijn.",
   official_note: "De officiële wedstrijdinformatie en het wedstrijdreglement zijn uitsluitend in het Italiaans beschikbaar. Bij twijfel is de Italiaanse tekst doorslaggevend.",
@@ -278,6 +288,8 @@ nl: {
   privacy_archive: "De namen, licentienummers en verenigingen van de atleten blijven eveneens bewaard in het interne archief van het evenement voor toekomstige edities.", privacy_full: "Volledige privacyverklaring (in het Engels)"
 },
 cs: {
+  draft_found: "Máte dosud neodeslanou přihlášku uloženou v tomto zařízení dne {d}.", draft_found_edit: "Máte neuložené změny této přihlášky ze dne {d}.", draft_resume: "Pokračovat", draft_discard: "Zahodit",
+  draft_note: "Dokud přihlášku neodešlete, zadané údaje se ukládají pouze v tomto zařízení.",
   title: "Přihlášky", choose_lang: "Jazyk",
   intro: "Prostřednictvím této stránky může kontaktní osoba přihlásit více jednotlivců i posádek v rámci jednoho odeslání. Po odeslání obdržíte e-mail se souhrnem přihlášky a osobním odkazem, pomocí kterého můžete přihlášku upravovat až do uzávěrky přihlášek.",
   official_note: "Oficiální propozice a závodní řád jsou k dispozici pouze v italštině. V případě nejasností je rozhodující italské znění.",
@@ -332,6 +344,8 @@ cs: {
   privacy_archive: "Jména, registrační čísla a klubová příslušnost sportovců zůstávají rovněž v interním archivu akce pro potřeby dalších ročníků.", privacy_full: "Úplné informace o zpracování osobních údajů (v angličtině)"
 },
 es: {
+  draft_found: "Tienes una inscripción aún sin enviar, guardada en este dispositivo el {d}.", draft_found_edit: "Tienes cambios sin guardar en esta inscripción, del {d}.", draft_resume: "Continuar", draft_discard: "Descartar",
+  draft_note: "Hasta que la envíes, los datos introducidos se guardan solo en este dispositivo.",
   title: "Inscripciones", choose_lang: "Idioma",
   intro: "Desde esta página, una persona de contacto puede inscribir a varios participantes individuales y equipos en un solo envío. Una vez enviado el formulario, recibirás un correo electrónico con el resumen y un enlace personal que te permitirá modificar la inscripción hasta el cierre del plazo.",
   official_note: "La convocatoria y el reglamento oficiales están disponibles únicamente en italiano. En caso de duda, prevalecerá el texto en italiano.",

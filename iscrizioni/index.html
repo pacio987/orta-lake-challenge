@@ -25,6 +25,7 @@
   .banner { background: var(--acqua); border-left: 4px solid var(--blu2); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size:.95rem; }
   .banner.warn { background:#fff6e0; border-color:#d89b00; }
   .banner.ok { background:#e6f5ec; border-color: var(--verde); }
+  .banner.bozza .lnk { font-weight:700; }
   .muted, small { color: var(--grigio); font-size: .85rem; display:block; }
   .f { display:block; margin: 8px 0; }
   .lab { display:block; font-size:.85rem; font-weight:600; margin-bottom:3px; color:#33414e; }
@@ -131,12 +132,13 @@
     <h2 id="h-decl"></h2>
     <div id="decl"></div>
     <button type="button" id="submit"></button>
+    <small id="draft-note" class="muted" style="display:block;margin-top:6px"></small>
     <div id="result"></div>
   </section>
 </main>
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script src="config.js" onerror="void 0"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 <script src="../loghi.js?v=2" defer></script>
 </body>
 </html>

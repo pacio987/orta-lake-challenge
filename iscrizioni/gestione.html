@@ -102,6 +102,16 @@
     td, th { padding: 5px 4px; }
     .nasc-mob { display:none; }
   }
+  table.mov { width:100%; border-collapse:collapse; font-size:.9rem; }
+  table.mov th { text-align:left; color:var(--tenue); font-weight:600; border-bottom:1px solid var(--bordo); padding:5px 6px; }
+  table.mov td { border-bottom:1px solid #eef2ef; padding:5px 6px; vertical-align:top; }
+  table.mov td.r { text-align:right; white-space:nowrap; }
+  table.mov td.descr { max-width:380px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  table.mov tr.gruppo td { background:var(--acqua); font-weight:600; padding-top:9px; }
+  table.mov tr.probabile td, table.mov tr.piu td { background:var(--giallo); }
+  table.mov select { max-width:330px; font:inherit; }
+  table.mov .nota { color:#8a5a00; font-size:.82rem; margin-top:3px; }
+  .scorri { overflow-x:auto; }
 </style>
 </head>
 <body>
@@ -116,6 +126,7 @@
   <nav class="tabs" id="tabs" hidden>
     <button data-t="cruscotto" class="on">Cruscotto</button>
     <button data-t="iscrizioni">Iscrizioni</button>
+    <button data-t="pagamenti">Pagamenti</button>
     <button data-t="pettorali">Pettorali</button>
     <button data-t="risultati">Risultati</button>
     <button data-t="esporta">Esportazioni</button>
@@ -132,6 +143,7 @@
   </section>
   <section id="v-cruscotto" hidden></section>
   <section id="v-iscrizioni" hidden></section>
+  <section id="v-pagamenti" hidden></section>
   <section id="v-pettorali" hidden></section>
   <section id="v-risultati" hidden></section>
   <section id="v-esporta" hidden></section>
@@ -141,6 +153,7 @@
 <script src="arrivi-live.js"></script>
 <script src="risultati-portale.js"></script>
 <script src="archivio-portale.js"></script>
-<script src="gestione.js"></script>
+<script src="pagamenti-portale.js?v=1"></script>
+<script src="gestione.js?v=2"></script>
 </body>
 </html>
