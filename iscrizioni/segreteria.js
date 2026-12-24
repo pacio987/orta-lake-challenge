@@ -10,7 +10,7 @@
   var SX = { M: "maschile", F: "femminile", O: "MIX" };
   var PER = { "8": 9, "pr3": 5, "1x": 1, "1000": 1 };
   var K_PW = "olc_seg", K_NOME = "olc_seg_nome", K_DATI = "olc_seg_dati", K_CODA = "olc_seg_coda";
-  var KEY = null, NOME = "", D = null, CODA = [], VISTA = "accredito", GIORNO = null, CERCA = "", GARA_P = "8", inVolo = false, ULTIMO_OK = null, LINEA = true, ERRORI = [];
+  var KEY = null, NOME = "", D = null, CODA = [], VISTA = null, GIORNO = null, CERCA = "", GARA_P = "8", inVolo = false, ULTIMO_OK = null, LINEA = true, ERRORI = [];
 
   // ---------- utilità ----------
   function $(s) { return document.querySelector(s); }
@@ -326,6 +326,7 @@
       el("div", { class: "card" }, [el("div", { class: "lab", text: "In busta" }), el("div", { class: "num", text: euro(inc) })]),
       el("div", { class: "card" }, [el("div", { class: "lab", text: "Buste restituite" }), el("div", { class: "num", text: euro(ret) })]),
       el("div", { class: "card" }, [el("div", { class: "lab", text: "Buste da restituire" }), el("div", { class: "num", text: aperte.length })])]));
+    box.appendChild(el("p", { class: "lab", text: "La cauzione si incassa nell'Accredito, alla consegna del pacco. Qui si restituiscono le buste." }));
     if (senza.length) box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Pacchi consegnati senza cauzione" }), el("ul", {}, senza.map(function (p) { return el("li", { text: p.etichetta + " (pettorali " + pettLista(p) + ")" }); }))]));
     box.appendChild(el("p", { class: "lab", text: "Quando una società riporta tutti i pettorali e i numeri delle barche, restituisci la sua busta intera e premi «Busta restituita»." }));
     var s = el("input", { type: "search", id: "cerca-c", placeholder: "Cerca società o pettorale", value: CERCA, oninput: function () { CERCA = this.value; disegna(); } });
@@ -381,8 +382,10 @@
   // ---------- accesso ----------
   function apri() {
     $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#chi").hidden = false; $("#chi").textContent = NOME;
-    if (!GIORNO) { var oggi = new Date().toISOString().slice(0, 10); GIORNO = D && D.impostazioni.data_fine === oggi ? "domenica" : "sabato"; }
-    mostra(VISTA);
+    // nei giorni prima si preparano i pacchi; il sabato e la domenica della gara si apre sull'accredito
+    var oggi = new Date().toISOString().slice(0, 10), gara = D && (D.impostazioni.data_gara === oggi || D.impostazioni.data_fine === oggi);
+    if (!GIORNO) GIORNO = D && D.impostazioni.data_fine === oggi ? "domenica" : "sabato";
+    mostra(VISTA || (gara ? "accredito" : "pacchi"));
   }
   function entra(pw, nome) {
     KEY = pw; NOME = nome;
