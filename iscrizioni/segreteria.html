@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orta Lake Challenge – Segreteria</title>
+<style>
+  :root { --blu:#0f3d57; --verde:#1f8a5e; --verde2:#178052; --acqua:#e9f6ef; --bordo:#d5dde3; --testo:#1b2530; --tenue:#5b6b66; --rosso:#c0392b; --giallo:#fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--testo); background:#f3f6f4; }
+  header { background: var(--blu); color:#fff; padding: 10px 14px 8px; position: sticky; top:0; z-index: 10; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .head img { height: 38px; }
+  .head h1 { font-size: 1.05rem; margin:0; }
+  .head .sub { font-size:.82rem; opacity:.85; }
+  .head .spazio { flex:1; }
+  .head button { background: transparent; border:1px solid rgba(255,255,255,.5); color:#fff; padding:4px 10px; font-size:.85rem; }
+  #linea { font-size:.82rem; margin-top:6px; padding:3px 8px; border-radius:6px; display:inline-block; }
+  #linea.ok { background: rgba(255,255,255,.12); }
+  #linea.no { background: #fff4d6; color:#7a5b00; }
+  nav.tabs { display:flex; gap:6px; overflow-x:auto; margin-top:8px; padding-bottom:2px; }
+  nav.tabs button { border:1px solid rgba(255,255,255,.45); background:transparent; color:#fff; border-radius:18px; padding:6px 13px; font: inherit; font-size:.95rem; white-space:nowrap; cursor:pointer; }
+  nav.tabs button.on { background: var(--verde); border-color: var(--verde); font-weight:600; }
+  main { padding: 12px 12px 80px; }
+  .card { background:#fff; border:1px solid var(--bordo); border-radius:12px; padding:12px 14px; margin: 0 0 10px; }
+  h2 { font-size:1.05rem; margin: 0 0 8px; }
+  h3 { font-size:.98rem; margin: 10px 0 6px; }
+  button { font: inherit; border-radius:10px; border:1px solid var(--verde); background: var(--verde); color:#fff; padding:9px 14px; cursor:pointer; }
+  button.sec { background:#fff; color: var(--verde); }
+  button.rosso { background:#fff; color: var(--rosso); border-color: var(--rosso); }
+  button.fatto { background: var(--acqua); color: var(--verde2); border-color: var(--verde); }
+  button:disabled { opacity:.5; cursor: default; }
+  input, select { font: inherit; border:1px solid #c5d0cb; border-radius:10px; padding:9px 10px; background:#fff; }
+  input[type=search] { width:100%; font-size:1.05rem; }
+  .riga { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .spazio { flex:1; }
+  .lab { color: var(--tenue); font-size:.88rem; }
+  .badge { font-size:.8rem; border-radius:10px; padding:2px 8px; background:#eef2f0; color: var(--tenue); white-space:nowrap; }
+  .badge.ok { background:#dff3e8; color: var(--verde2); }
+  .badge.no { background:#fde3e0; color: var(--rosso); }
+  .badge.att { background: var(--giallo); color:#8a6100; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin: 0 0 10px; }
+  .chip { border:1px solid var(--bordo); background:#fff; color: var(--testo); border-radius:16px; padding:6px 12px; font-size:.95rem; }
+  .chip.on { background: var(--acqua); border-color: var(--verde); color: var(--verde2); font-weight:600; }
+  .pacco h2 { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .pett { font-variant-numeric: tabular-nums; font-weight:700; }
+  .box { background:#f8faf9; border:1px solid #e3e9e6; border-radius:10px; padding:8px 10px; margin: 8px 0; }
+  .box.att { background: var(--giallo); border-color:#f0d78a; }
+  .num { font-size:1.5rem; font-weight:700; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-bottom:10px; }
+  table { border-collapse: collapse; width:100%; }
+  th, td { text-align:left; padding:7px 5px; border-bottom:1px solid #e6ece9; vertical-align: top; }
+  th { font-size:.85rem; color: var(--tenue); font-weight:600; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .podio td:first-child { font-weight:700; width: 2.2em; }
+  .premi { font-size:.88rem; color: var(--tenue); }
+  .msg { padding:8px 10px; border-radius:8px; margin:8px 0; }
+  .msg.ok { background:#dff3e8; color: var(--verde2); } .msg.err { background:#fde3e0; color: var(--rosso); }
+  #login { max-width: 420px; margin: 30px auto; }
+  #login input { width:100%; margin: 4px 0 10px; }
+  details summary { cursor:pointer; color: var(--verde2); }
+  ul.atl { margin: 4px 0 0; padding-left: 20px; font-size:.92rem; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <img src="logo-olc-bianco.png" alt="">
+      <div><h1>Segreteria</h1><div class="sub" id="sub">Orta Lake Challenge</div></div>
+      <span class="spazio"></span>
+      <button id="chi" hidden></button>
+      <button id="esci" hidden>Esci</button>
+    </div>
+    <div id="linea" hidden></div>
+    <nav class="tabs" id="tabs" hidden>
+      <button data-t="accredito" class="on">Accredito</button>
+      <button data-t="pacchi">Pacchi gara</button>
+      <button data-t="cauzioni">Cauzioni</button>
+      <button data-t="premiazione">Premiazione</button>
+      <button data-t="magazzino">Magazzino</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="login" class="card">
+    <h2>Entra nella Segreteria</h2>
+    <label class="lab" for="nome">Il tuo nome (resta accanto a quello che registri)</label>
+    <input id="nome" autocomplete="name" placeholder="Nome e cognome">
+    <label class="lab" for="pw">Password dei volontari</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button id="entra">Entra</button>
+    <div id="login-msg"></div>
+  </section>
+  <section id="v-accredito" hidden></section>
+  <section id="v-pacchi" hidden></section>
+  <section id="v-cauzioni" hidden></section>
+  <section id="v-premiazione" hidden></section>
+  <section id="v-magazzino" hidden></section>
+</main>
+<script src="config.js"></script>
+<script src="segreteria.js?v=1"></script>
+</body>
+</html>
