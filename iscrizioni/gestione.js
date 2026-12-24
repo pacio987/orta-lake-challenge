@@ -57,6 +57,36 @@
     });
     return lista;
   }
+  /** Medaglie per la premiazione, dagli iscritti (Bando, punto 11): I, II e III grado ai primi tre di ogni categoria,
+      maschile e femminile; una per atleta nei singoli e nei 1000 m, 9 per otto (8 vogatori + cox), 5 per PR3ii (4 + cox).
+      Negli otto i misti stanno nei maschili, tranne nei Master, dove la categoria MIX ha il suo podio. */
+  var ORD_CAT = ["S2", "JN", "GR", "UN", "VT", "MA", "MB", "MC", "MD", "ME", "MF", "MG", "MH", "MI", "ML", "MM", "CD", "AC", "B2", "B1", "PR3"];
+  function medaglie() {
+    var gruppi = {}, PER = { "1x": 1, "1000": 1, "8": 9, "pr3": 5 };
+    barche().forEach(function (b) {
+      if (b.stato === "annullata" || !PER[b.gara]) return;
+      var sx = b.gara === "pr3" ? "" : b.gara === "8" ? (b.sesso === "O" && b.categoria !== "VT" ? "M" : b.sesso) : (b.atleti[0] || {}).sesso;
+      var k = b.gara + "|" + b.categoria + "|" + sx;
+      (gruppi[k] = gruppi[k] || { gara: b.gara, categoria: b.categoria, sesso: sx, n: 0, per: PER[b.gara] }).n++;
+    });
+    var righe = Object.keys(gruppi).map(function (k) { var x = gruppi[k], p = Math.min(3, x.n); x.oro = p >= 1 ? x.per : 0; x.argento = p >= 2 ? x.per : 0; x.bronzo = p >= 3 ? x.per : 0; return x; })
+      .sort(function (a, b) { return ORDINE_GARE.indexOf(a.gara) - ORDINE_GARE.indexOf(b.gara) || ORD_CAT.indexOf(a.categoria) - ORD_CAT.indexOf(b.categoria) || "MFO".indexOf(a.sesso) - "MFO".indexOf(b.sesso); });
+    var tot = { oro: 0, argento: 0, bronzo: 0 };
+    righe.forEach(function (x) { tot.oro += x.oro; tot.argento += x.argento; tot.bronzo += x.bronzo; });
+    return { righe: righe, tot: tot };
+  }
+  function stampaMedaglie() {
+    var M = medaglie(), SX = { M: "maschile", F: "femminile", O: "MIX" }, html = "<h1>" + esc(D.impostazioni.titolo) + " – Medaglie per la premiazione</h1>" +
+      "<p>Dagli iscritti al " + esc(dataOra(D.adesso)) + ". I, II e III grado ai primi tre di ogni categoria; una medaglia per atleta nei singoli e nei 1000 m, 9 per otto (8 vogatori + cox), 5 per PR3ii (4 + cox). " +
+      "Negli otto i misti sono contati nei maschili, tranne nei Master (categoria MIX). Nei 1000 m e nel PR3ii a ogni medaglia si aggiunge un gadget.</p>" +
+      "<table><tr><th>Gara</th><th>Categoria</th><th>Iscritti</th><th>I grado</th><th>II grado</th><th>III grado</th></tr>";
+    M.righe.forEach(function (x) {
+      html += "<tr><td>" + esc(GARE[x.gara]) + "</td><td>" + esc(catLabel(x.categoria) + (SX[x.sesso] ? " " + SX[x.sesso] : "")) + "</td><td>" + x.n + "</td><td>" + x.oro + "</td><td>" + x.argento + "</td><td>" + x.bronzo + "</td></tr>";
+    });
+    html += "<tr><th colspan='3'>Totale</th><th>" + M.tot.oro + "</th><th>" + M.tot.argento + "</th><th>" + M.tot.bronzo + "</th></tr></table>" +
+      "<p><b>In tutto " + (M.tot.oro + M.tot.argento + M.tot.bronzo) + " medaglie.</b> Il numero cambia finché arrivano iscrizioni o annullamenti: va rifatto dopo la chiusura.</p>";
+    pagina("Medaglie", html);
+  }
   function iscr(codice) { for (var i = 0; i < D.iscrizioni.length; i++) if (D.iscrizioni[i].codice === codice) return D.iscrizioni[i]; return null; }
   function residuo(i) { return Math.max(0, (i.quota || 0) - (i.versato || 0)); }
   function statoPag(i) {
@@ -172,6 +202,8 @@
     scheda("Da pagare", daPag.length, [el("div", { class: "lab", text: conRic.length + " con ricevuta da controllare" })], function () { FILTRO.tipo = "dapagare"; mostra("iscrizioni"); });
     scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
     var dop = doppioni();
+    var med = medaglie();
+    scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
     box.appendChild(g);
 
