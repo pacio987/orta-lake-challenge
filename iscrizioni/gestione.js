@@ -291,7 +291,7 @@
       var v = importo != null ? importo : Number(imp.value) || 0;
       return op("pagamento", { codice: i.codice, importo: v, note: note.value, invia: invia.checked }).then(function (r) {
         i.versato = r.versato; i.pagato = r.pagato; i.note = note.value;
-        msg(area, "Pagamento salvato" + (invia.checked ? " e riepilogo inviato al referente." : "."));
+        msg(area, "Pagamento salvato" + (r.conferma ? ": pagamento completo, mail «Iscrizione confermata» inviata a " + i.email + "." : r.inviata ? " e riepilogo inviato al referente." : "."));
         aggiornaRiga(i);
       }).catch(function (e) { msg(area, e.message, "err"); });
     }
@@ -299,7 +299,8 @@
       el("span", { class: "lab", text: "Quota" }), el("b", { text: euro(i.quota) }),
       el("span", { class: "lab", text: "Ricevuti (€)" }), imp,
       el("span", { class: "lab", text: "Note" }), note,
-      el("span"), el("label", {}, [invia, " invia al referente il riepilogo aggiornato"])]));
+      el("span"), el("label", {}, [invia, " invia al referente il riepilogo aggiornato"]),
+      el("span"), el("small", { class: "lab", text: "Quando il pagamento diventa completo, la mail «Iscrizione confermata» parte da sola." })]));
     dett.appendChild(el("div", { class: "azioni" }, [
       el("button", { text: "Salva pagamento", onclick: function () { salva(); } }),
       residuo(i) > 0 ? el("button", { class: "sec", text: "Segna tutto pagato (" + euro(i.quota) + ")", onclick: function () { imp.value = i.quota; salva(i.quota); } }) : null]));

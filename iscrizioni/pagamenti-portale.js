@@ -51,14 +51,17 @@
   function trovaColonne(righe) {
     for (var i = 0; i < Math.min(righe.length, 40); i++) {
       var h = righe[i].map(function (x) { return sq(x).toLowerCase(); });
-      var data = -1, imp = -1, ent = -1, usc = -1, pd = 9;
+      var c = { data: -1, imp: -1, ent: -1, usc: -1, neg: -1, idt: -1, descr: [] }, pd = 9;
       h.forEach(function (x, j) {
-        if (/^(data|date|datum)\b/.test(x)) { var p = /contab|operaz|esecuz|pagament/.test(x) ? 0 : /valuta/.test(x) ? 2 : 1; if (p < pd) { pd = p; data = j; } }
-        else if (/^(importo|amount|ammontare|totale|valore)\b/.test(x) && imp < 0) imp = j;
-        else if (/accredit|entrat|avere|incass/.test(x) && ent < 0) ent = j;
-        else if (/addebit|uscit|^dare\b/.test(x) && usc < 0) usc = j;
+        if (/^(data|date|datum)\b/.test(x)) { var p = /contab|operaz|esecuz|pagament|transaz/.test(x) ? 0 : /valuta/.test(x) ? 2 : 1; if (p < pd) { pd = p; c.data = j; } }
+        else if (/^(importo|amount|ammontare|totale|valore)\b/.test(x) && c.imp < 0) c.imp = j;
+        else if (/accredit|entrat|avere|incass/.test(x) && c.ent < 0) c.ent = j;
+        else if (/addebit|uscit|^dare\b/.test(x) && c.usc < 0) c.usc = j;
+        else if (/^(negozio|shop|store|punto vendita)\b/.test(x) && c.neg < 0) c.neg = j;
+        else if (/^(id transazione|transaction id|id pagamento|payment id)$/.test(x) && c.idt < 0) c.idt = j;
+        else if (/descriz|causale|dettagl|messagg|message|ordinante|nome|note|remittance|reference|riferimento/.test(x) && !/categor|codice/.test(x)) c.descr.push(j);
       });
-      if (data >= 0 && (imp >= 0 || ent >= 0)) return { riga: i, data: data, imp: imp, ent: ent, usc: usc, intest: righe[i] };
+      if (c.data >= 0 && (c.imp >= 0 || c.ent >= 0)) { c.riga = i; c.intest = righe[i]; return c; }
     }
     return null;
   }
@@ -86,20 +89,28 @@
   function movimenti(righe, nomeFile) {
     var c = trovaColonne(righe);
     if (!c) return { errore: "Non riconosco le colonne di «" + nomeFile + "»: servono almeno una colonna con la data e una con l'importo. Mandalo a Claude per adattare la lettura." };
-    var testoTutto = sq(nomeFile + " " + c.intest.join(" ")), fonte = /SATISPAY/.test(testoTutto) ? "satispay" : "banca";
+    var testoTutto = sq(nomeFile + " " + c.intest.join(" ")), fonte = /SATISPAY/.test(testoTutto) || (c.neg >= 0 && c.idt >= 0) ? "satispay" : "banca";
+    var usati = [c.data, c.imp, c.ent, c.usc, c.neg, c.idt];
     var out = [], visti = {}, uscite = 0;
     righe.slice(c.riga + 1).forEach(function (r) {
       if (!r || !r.join("").trim()) return;
       var data = dataIso(r[c.data]); if (!data) return;
       var imp = c.imp >= 0 && String(r[c.imp]).trim() !== "" ? numero(r[c.imp]) : numero(r[c.ent]) - (c.usc >= 0 ? Math.abs(numero(r[c.usc])) : 0);
       if (c.imp < 0 && c.ent >= 0 && !numero(r[c.ent])) imp = -Math.abs(numero(r[c.usc]));
-      // nella descrizione restano i testi: niente altre date (valuta), sigle della valuta o stati come «Approvato»
-      var descr = r.filter(function (x, j) { var v = String(x instanceof Date ? "d" : x).trim();
-          return j !== c.data && j !== c.imp && j !== c.ent && j !== c.usc && v !== "" && !(x instanceof Date) && !/^\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}( \d{1,2}:\d{2}(:\d{2})?)?$/.test(v) && !/^(EUR|€)$/i.test(v) && !/^(approvato|accepted|completato|completed|eseguito)$/i.test(v); })
-        .map(function (x) { return x instanceof Date ? dataIso(x) : String(x).trim(); }).join(" · ");
       if (!(imp > 0)) { uscite++; return; }
+      // descrizione: le colonne di causale/descrizione/messaggio se ci sono, altrimenti tutti i testi che restano
+      var colonne = c.descr.length ? c.descr : fonte === "satispay" ? [] : r.map(function (x, j) { return j; }).filter(function (j) { return usati.indexOf(j) < 0; });
+      var descr = colonne.map(function (j) { return r[j]; }).filter(function (x) { var v = String(x == null ? "" : x).trim();
+          return v !== "" && !(x instanceof Date) && !/^\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}( \d{1,2}:\d{2}(:\d{2})?)?$/.test(v) && !/^(EUR|€)$/i.test(v) && !/^(approvato|accepted|completato|completed|eseguito)$/i.test(v); })
+        .map(function (x) { return String(x).trim(); }).join(" · ");
+      var neg = c.neg >= 0 ? String(r[c.neg] || "").trim() : "";
+      if (fonte === "satispay") {
+        var ora = r[c.data] instanceof Date ? " ore " + ("0" + r[c.data].getHours()).slice(-2) + ":" + ("0" + r[c.data].getMinutes()).slice(-2) : "";
+        descr = "Satispay" + (neg ? " · " + neg : "") + ora + (descr ? " · " + descr : "");
+      }
+      var idt = c.idt >= 0 ? String(r[c.idt] || "").trim() : "";
       var base = fonte + "|" + data + "|" + imp.toFixed(2) + "|" + sq(descr), k = (visti[base] = (visti[base] || 0) + 1);
-      out.push({ id: impronta(base) + (k > 1 ? "-" + k : ""), data: data, importo: Math.round(imp * 100) / 100, descrizione: descr, fonte: fonte });
+      out.push({ id: idt ? fonte + "-" + idt : impronta(base) + (k > 1 ? "-" + k : ""), data: data, importo: Math.round(imp * 100) / 100, descrizione: descr, fonte: fonte, negozio: neg });
     });
     return { movimenti: out, uscite: uscite, fonte: fonte };
   }
@@ -111,6 +122,8 @@
     var isc = {}; dd.iscrizioni.forEach(function (i) { isc[i.codice] = i; });
     var resti = {}; dd.iscrizioni.forEach(function (i) { resti[i.codice] = residuo(i); });
     var re = new RegExp("OLC\\s*" + ed + "\\s*[-–_/. ]?\\s*0*(\\d{1,4})(?!\\d)", "g");
+    // quanto resta da pagare tenendo conto dei movimenti già abbinati in questo stesso caricamento
+    var rimasto = {}; Object.keys(resti).forEach(function (k) { rimasto[k] = resti[k]; });
     lista.forEach(function (m) {
       m.note = []; m.codice = ""; m.scelto = false; m.tipo = "";
       if (gia[m.id]) { m.tipo = "gia"; m.codice = gia[m.id].codice; return; }
@@ -118,21 +131,40 @@
       re.lastIndex = 0;
       while ((x = re.exec(t))) { var cod = "OLC" + ed + "-" + ("000" + x[1]).slice(-4); if (isc[cod]) trovati[cod] = 1; }
       var cc = Object.keys(trovati);
-      if (cc.length === 1) { m.codice = cc[0]; m.tipo = "codice"; }
+      if (cc.length === 1) { m.codice = cc[0]; m.tipo = "codice"; rimasto[m.codice] -= m.importo; }
       else if (cc.length > 1) { m.tipo = "piu"; m.note.push("contiene più codici (" + cc.join(", ") + "): scegli a quale registrarlo, il resto va inserito a mano"); m.codice = cc[0]; }
-      else {
-        // senza codice: cognome del referente nella causale e importo uguale a quanto manca
-        var cand = dd.iscrizioni.filter(function (i) {
-          if (i.stato === "annullata" || resti[i.codice] <= 0) return false;
-          var cg = sq(i.ref_cognome); return cg.length >= 3 && (" " + t + " ").indexOf(" " + cg + " ") >= 0;
-        });
-        var esatti = cand.filter(function (i) { return Math.abs(resti[i.codice] - m.importo) < 0.01; });
-        var pick = esatti.length === 1 ? esatti[0] : (cand.length === 1 ? cand[0] : null);
-        if (pick) { m.codice = pick.codice; m.tipo = "probabile"; m.note.push("nessun codice nella causale: abbinato per cognome" + (esatti.length === 1 ? " e importo" : "") + ", controlla"); }
-        else { m.tipo = "nessuno"; if (cand.length > 1) m.note.push("cognome di più iscrizioni: " + cand.map(function (i) { return i.codice; }).join(", ")); }
-      }
-      controlla(m, isc, resti, perCod);
     });
+    // poi chi ha il cognome del referente nella causale, infine il nome della società e, per Satispay, l'importo
+    lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).forEach(function (m) { if (!m.tipo) senzaCodice(m, 1); });
+    lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }).forEach(function (m) { if (!m.tipo) senzaCodice(m, 2); });
+    lista.forEach(function (m) { if (m.tipo !== "gia") controlla(m, isc, resti, perCod); });
+
+    function senzaCodice(m, fase) {
+      var tt = " " + sq(m.descrizione) + " ";
+      var aperte = dd.iscrizioni.filter(function (i) { return i.stato !== "annullata" && rimasto[i.codice] > 0.009; });
+      var cand = aperte.filter(function (i) {
+        var cg = sq(i.ref_cognome), so = sq(i.societa);
+        if (fase === 1) return cg.length >= 3 && tt.indexOf(" " + cg + " ") >= 0;
+        return so.length >= 6 && tt.indexOf(" " + so + " ") >= 0;
+      });
+      var esatti = cand.filter(function (i) { return Math.abs(rimasto[i.codice] - m.importo) < 0.01; });
+      var pick = esatti.length === 1 ? esatti[0] : (cand.length === 1 ? cand[0] : null);
+      if (pick) {
+        m.codice = pick.codice; m.tipo = "probabile"; rimasto[m.codice] -= m.importo;
+        m.note.push("nessun codice nella causale: abbinato per " + (fase === 1 ? "cognome del referente" : "nome della società") + (esatti.length === 1 ? " e importo" : "") + ", controlla");
+        return;
+      }
+      if (fase === 1) { if (cand.length > 1) m.note.push("cognome di più iscrizioni: " + cand.map(function (i) { return i.codice; }).join(", ")); return; }
+      if (m.fonte === "satispay") {
+        // l'esportazione di Satispay non riporta il messaggio: si propone chi deve proprio quell'importo ed era già iscritto
+        var perImp = aperte.filter(function (i) { return Math.abs(rimasto[i.codice] - m.importo) < 0.01 && String(i.creata).slice(0, 10) <= m.data; });
+        var conRic = perImp.filter(function (i) { return i.ricevute && i.ricevute.length; });
+        var sc = conRic.length === 1 ? conRic[0] : (perImp.length === 1 ? perImp[0] : null);
+        if (sc) { m.codice = sc.codice; m.tipo = "probabile"; rimasto[m.codice] -= m.importo; m.note.push("Satispay non riporta il messaggio: è l'unica iscrizione " + (conRic.length === 1 ? "con una ricevuta caricata " : "") + "che deve proprio questo importo, controlla"); return; }
+        if (perImp.length) m.note.push("devono questo importo: " + perImp.slice(0, 6).map(function (i) { return i.codice + " " + i.ref_cognome + (i.ricevute && i.ricevute.length ? " (ricevuta)" : ""); }).join(", ") + (perImp.length > 6 ? "…" : ""));
+      } else if (cand.length > 1) m.note.push("società di più iscrizioni: " + cand.map(function (i) { return i.codice; }).join(", "));
+      m.tipo = "nessuno";
+    }
   }
   function controlla(m, isc, resti, perCod) {
     m.note = m.note.filter(function (n) { return !/^(già pagata|annullata|importo|forse|c'è già)/.test(n); });
@@ -146,6 +178,16 @@
     m.scelto = m.tipo === "codice" && i.stato !== "annullata" && r > 0 && !m.note.some(function (n) { return /^(forse|c'è già)/.test(n); });
   }
 
+  var NEG = {};
+  function riabbina() { abbina(MOV.filter(function (m) { return !m.negozio || NEG[m.negozio]; })); }
+  function negoziScelti(nomi) {
+    var salvati = null; try { salvati = JSON.parse(localStorage.getItem("olc_satispay_negozi") || "null"); } catch (e) {}
+    nomi.forEach(function (n) {
+      if (NEG.hasOwnProperty(n)) return;
+      NEG[n] = salvati && salvati.hasOwnProperty(n) ? !!salvati[n] : (/orta|olc|lake|challenge|regat|canottaggio/i.test(n) || nomi.length === 1);
+    });
+    return NEG;
+  }
   function uguali() { var o = {}; (D().movimenti || []).forEach(function (x) { o[x.codice + "|" + x.data + "|" + Number(x.importo).toFixed(2)] = 1; }); return o; }
 
   // ---------- vista ----------
@@ -170,7 +212,7 @@
           });
           var ids = {}; MOV = MOV.filter(function (m) { if (ids[m.id]) return false; ids[m.id] = 1; return true; });   // stesso movimento in due file
           MOV.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
-          abbina(MOV); tabella(esito);
+          negoziScelti(MOV.filter(function (m) { return m.negozio; }).map(function (m) { return m.negozio; })); riabbina(); tabella(esito);
         });
     });
     c.appendChild(el("label", { class: "f" }, [el("span", { class: "lab", text: "File dei movimenti" }), inp]));
@@ -200,7 +242,22 @@
       box.appendChild(f.errore ? el("div", { class: "msg err", text: f.errore })
         : el("p", { class: "lab", text: "«" + f.nome + "» (" + (f.fonte === "satispay" ? "Satispay" : "banca") + "): " + f.n + (f.n === 1 ? " entrata" : " entrate") + (f.uscite ? ", " + f.uscite + (f.uscite === 1 ? " uscita o riga senza importo ignorata" : " uscite o righe senza importo ignorate") : "") }));
     });
-    var nuovi = MOV.filter(function (m) { return m.tipo !== "gia"; }), gia = MOV.length - nuovi.length;
+    // l'esportazione di Satispay comprende tutti i negozi (anche quelli delle traversate): si tengono solo quelli scelti
+    var negozi = {}; MOV.forEach(function (m) { if (m.negozio) negozi[m.negozio] = (negozi[m.negozio] || 0) + 1; });
+    var nomiNeg = Object.keys(negozi).sort();
+    if (nomiNeg.length) {
+      var selNeg = negoziScelti(nomiNeg);
+      var riga = el("div", { class: "filtri" }, [el("span", { class: "lab", text: "Negozi Satispay da considerare: " })]);
+      nomiNeg.forEach(function (n) {
+        riga.appendChild(el("label", { class: "chip" + (selNeg[n] ? " on" : "") }, [el("input", { type: "checkbox", checked: !!selNeg[n], onchange: function () {
+          selNeg[n] = this.checked; try { localStorage.setItem("olc_satispay_negozi", JSON.stringify(selNeg)); } catch (e) {} riabbina(); tabella(box); } }), " " + n + " (" + negozi[n] + ")"]));
+      });
+      box.appendChild(riga);
+      if (!nomiNeg.some(function (n) { return selNeg[n]; })) box.appendChild(el("p", { class: "msg att", text: "Scegli il negozio Satispay dell'Orta Lake Challenge: gli altri pagamenti non vengono mostrati." }));
+    }
+    var fuori = MOV.filter(function (m) { return m.negozio && !NEG[m.negozio]; }).length;
+    if (fuori) box.appendChild(el("p", { class: "lab", text: fuori + " pagamenti Satispay di altri negozi non vengono mostrati." }));
+    var nuovi = MOV.filter(function (m) { return m.tipo !== "gia" && !(m.negozio && !NEG[m.negozio]); }), gia = MOV.filter(function (m) { return m.tipo === "gia"; }).length;
     if (gia) box.appendChild(el("p", { class: "lab", text: gia + " movimenti di questi file sono già registrati e non vengono mostrati." }));
     if (!nuovi.length) { box.appendChild(el("p", { class: "vuoto", text: "Nessun movimento nuovo da registrare." })); return; }
     var opzioni = dd.iscrizioni.filter(function (i) { return i.stato !== "annullata"; }).sort(function (a, b) { return a.codice < b.codice ? -1 : 1; });
