@@ -95,18 +95,20 @@
         (gruppi[k] = gruppi[k] || []).push(x);
       });
       Object.keys(gruppi).forEach(function (k) {
+        var mx = Math.max.apply(null, gruppi[k].map(function (x) { return (x.atleti || []).length; }).concat([0])) || PER[g];
         var bk = tipo + "|" + k + "|" + (tipo !== "categoria" ? String(r.categorie || "") + "|" + (r.sesso || "") : "");
         var b = B[bk];
         if (!b) {
           var x0 = gruppi[k][0], filtro = String(r.categorie || "").trim();
           var tit = tipo === "categoria" ? catLabel(x0.categoria) + (SX[x0.sesso] ? " " + SX[x0.sesso] : "") :
             (tipo === "generale" ? "Classifica generale" : "Assoluta " + (SX[x0.sesso] || "")) + (filtro ? " – " + filtro.split(/[,\s]+/).map(function (t) { return /^master$/i.test(t) || t === "VT" ? "Master" : catLabel(t.toUpperCase()); }).join(", ") : "");
-          b = B[bk] = { chiave: bk, tipo: tipo, titolo: tit, ord: tipo === "generale" ? -2 : tipo === "assoluta" ? -1 : ORD_CAT.indexOf(x0.categoria) * 3 + "MFO".indexOf(x0.sesso || "M"), righe: {} };
+          b = B[bk] = { chiave: bk, tipo: tipo, titolo: tit, n: 0, ord: tipo === "generale" ? -2 : tipo === "assoluta" ? -1 : ORD_CAT.indexOf(x0.categoria) * 3 + "MFO".indexOf(x0.sesso || "M"), righe: {} };
           ordine.push(b);
         }
+        b.n = Math.max(b.n, gruppi[k].length);
         gruppi[k].forEach(function (x, i) {
           var n = i + 1; if (!pos[n]) return;
-          var q = r.per === "barca" ? 1 : (stima ? PER[g] : (x.atleti || []).length || 1);
+          var q = r.per === "barca" ? 1 : (stima ? mx : (x.atleti || []).length || 1);
           var w = b.righe[n] = b.righe[n] || { pos: n, x: x, premi: [] };
           w.premi.push({ premio: r.premio, q: q });
         });
@@ -118,12 +120,14 @@
     }).filter(function (b) { return b.righe.length; });
   }
   function chiavePremiato(g, b, w) { return g + "|" + b.chiave + "|" + w.pos + "|" + w.x.p; }
+  function chiavePreparato(g, b, w) { return "prep|" + g + "|" + b.chiave + "|" + w.pos; }   // vale prima e dopo le classifiche
+  function listaIscritti(g) { return barche().filter(function (b) { return b.gara === g; }).map(function (b) { return { p: b.pettorale, categoria: b.categoria, sesso: b.sesso, atleti: b.atleti }; }); }
   /** Quanti premi servono: dai risultati se ci sono, altrimenti una stima dagli iscritti (otto 9, PR3ii 5). */
   function fabbisogno() {
     var tot = {}, cons = {}, bb = barche();
     ORDINE_GARE.forEach(function (g) {
       var ris = (D.risultati || {})[g] || [], stima = !ris.length;
-      var lista = stima ? bb.filter(function (b) { return b.gara === g; }).map(function (b) { return { p: b.pettorale, categoria: b.categoria, sesso: b.sesso, atleti: b.atleti }; }) : ris;
+      var lista = stima ? listaIscritti(g) : ris;
       blocchi(g, lista, stima).forEach(function (b) {
         b.righe.forEach(function (w) {
           var fatto = !stima && D.premiati[chiavePremiato(g, b, w)] && D.premiati[chiavePremiato(g, b, w)].premiato;
@@ -344,21 +348,53 @@
     var c = el("div", { class: "chips" });
     ORDINE_GARE.forEach(function (g) { c.appendChild(el("button", { class: "chip" + (GARA_P === g ? " on" : ""), text: GARE[g], onclick: function () { GARA_P = g; disegna(); } })); });
     box.appendChild(c);
-    var ris = (D.risultati || {})[GARA_P] || [];
-    if (!ris.length) { box.appendChild(el("div", { class: "card" }, [el("p", { text: "Non ci sono ancora risultati per questa gara. Compariranno qui appena l'organizzazione li inserisce." })])); return; }
-    if ((D.definitivi || []).indexOf(GARA_P) < 0) box.appendChild(el("div", { class: "msg err", text: "Risultati non ancora definitivi: prima di premiare aspetta il via dell'organizzatore." }));
-    blocchi(GARA_P, ris, false).forEach(function (b) {
+    var ris = (D.risultati || {})[GARA_P] || [], stima = !ris.length, def = (D.definitivi || []).indexOf(GARA_P) >= 0;
+    var B = blocchi(GARA_P, stima ? listaIscritti(GARA_P) : ris, stima), tot = 0, prep = 0;
+    B.forEach(function (b) { b.righe.forEach(function (w) { tot++; if ((D.premiati[chiavePreparato(GARA_P, b, w)] || {}).premiato) prep++; }); });
+    box.appendChild(el("div", { class: "card" }, [
+      el("p", { style: "margin:0 0 6px", class: def || stima ? "" : "msg err", text: stima ? "Classifiche non ancora disponibili: ecco i premi da preparare per ogni podio, in base agli iscritti. I nomi compariranno con i risultati." :
+        def ? "Classifiche definitive: si può premiare." : "Risultati non ancora definitivi: preparate pure, ma per premiare aspettate il via dell'organizzatore." }),
+      el("div", { class: "riga" }, [el("span", { class: "badge" + (prep === tot && tot ? " ok" : ""), text: "preparati " + prep + " podi su " + tot }), el("span", { class: "spazio" }),
+        el("button", { class: "sec", text: "Stampa l'elenco da preparare", onclick: stampaPremi })])]));
+    B.forEach(function (b) {
       var t = el("table", { class: "podio" });
       b.righe.forEach(function (w) {
-        var k = chiavePremiato(GARA_P, b, w), st = D.premiati[k] || {}, x = w.x;
-        var chi = x.nome + ((GARA_P === "8" || GARA_P === "pr3") && x.atleti ? " – " + x.atleti.join(", ") : "");
-        t.appendChild(el("tr", {}, [el("td", { text: w.pos + "°" }), el("td", {}, [el("div", {}, [el("b", { text: chi })]), el("div", { class: "lab", text: x.societa + " · pettorale " + x.p }),
-          el("div", { class: "premi", text: w.premi.map(function (p) { return p.premio + (p.q > 1 ? " × " + p.q : ""); }).join(" · ") })]),
-          el("td", {}, [st.premiato ? el("button", { class: "fatto", text: "✓", title: "premiato" + (st.da ? " (" + st.da + ")" : ""), onclick: function () { azione({ tipo: "premiato", chiave: k, valore: false }); } })
-            : el("button", { class: "sec", text: "Premiato", onclick: function () { azione({ tipo: "premiato", chiave: k, valore: true }); } })])]));
+        var kp = chiavePreparato(GARA_P, b, w), sp = D.premiati[kp] || {}, x = w.x, celle = [];
+        var premi = el("div", { class: "premi", text: w.premi.map(function (p) { return p.premio + (p.q > 1 ? " × " + p.q : ""); }).join(" · ") });
+        var bPrep = sp.premiato ? el("button", { class: "fatto", text: "✓ preparato", title: sp.da ? "da " + sp.da : "", onclick: function () { azione({ tipo: "premiato", chiave: kp, valore: false }); } })
+          : el("button", { class: "sec", text: "Preparato", onclick: function () { azione({ tipo: "premiato", chiave: kp, valore: true }); } });
+        if (stima) celle = [el("td", {}, [el("div", { class: "lab", text: "da assegnare" }), premi]), el("td", {}, [bPrep])];
+        else {
+          var k = chiavePremiato(GARA_P, b, w), st = D.premiati[k] || {};
+          var chi = x.nome + ((GARA_P === "8" || GARA_P === "pr3") && x.atleti ? " – " + x.atleti.join(", ") : "");
+          celle = [el("td", {}, [el("div", {}, [el("b", { text: chi })]), el("div", { class: "lab", text: x.societa + " · pettorale " + x.p }), premi,
+              sp.premiato ? el("div", { class: "lab", text: "✓ preparato" }) : null]),
+            el("td", {}, [st.premiato ? el("button", { class: "fatto", text: "✓ premiato", title: st.da ? "da " + st.da : "", onclick: function () { azione({ tipo: "premiato", chiave: k, valore: false }); } })
+              : el("button", { class: def ? "" : "sec", text: "Premiato", onclick: function () { if (def || confirm("I risultati non sono ancora definitivi. Segnare lo stesso come premiato?")) azione({ tipo: "premiato", chiave: k, valore: true }); } }),
+              sp.premiato ? null : el("div", { style: "margin-top:4px" }, [bPrep])])];
+        }
+        t.appendChild(el("tr", {}, [el("td", { text: w.pos + "°" })].concat(celle)));
       });
-      box.appendChild(el("div", { class: "card" }, [el("h2", { text: b.titolo }), t]));
+      box.appendChild(el("div", { class: "card" }, [el("h2", {}, [b.titolo, " ", el("span", { class: "badge", text: b.n + (GARA_P === "8" || GARA_P === "pr3" ? (b.n === 1 ? " equipaggio" : " equipaggi") : (b.n === 1 ? " iscritto" : " iscritti")) })]), t]));
     });
+  }
+  function stampaPremi() {
+    var w = window.open("", "_blank"); if (!w) { alert("Il browser ha bloccato la finestra: consenti i popup."); return; }
+    var h = "<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><title>Premi da preparare</title><style>body{font:10.5pt Arial,sans-serif;margin:10mm}h1{font-size:15pt;margin:0 0 4px}h2{font-size:12.5pt;margin:14px 0 4px;border-bottom:2px solid #1f8a5e;color:#1f8a5e}h3{font-size:11pt;margin:8px 0 2px}table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #ccc;padding:3px 5px;vertical-align:top}td.c{width:22px}button{margin-bottom:10px}@media print{button{display:none}}.b{break-inside:avoid}</style></head><body><button onclick='print()'>Stampa / salva PDF</button><h1>" +
+      esc(D.impostazioni.titolo) + " – premi da preparare</h1><p>Per ogni podio: cosa mettere da parte. ☐ si spunta quando è pronto.</p>";
+    ORDINE_GARE.forEach(function (g) {
+      var ris = (D.risultati || {})[g] || [], stima = !ris.length, B = blocchi(g, stima ? listaIscritti(g) : ris, stima);
+      if (!B.length) return;
+      h += "<h2>" + esc(GARE[g]) + (stima ? " (dagli iscritti)" : "") + "</h2>";
+      B.forEach(function (b) {
+        h += "<div class='b'><h3>" + esc(b.titolo) + "</h3><table>" + b.righe.map(function (r) {
+          var fatto = (D.premiati[chiavePreparato(g, b, r)] || {}).premiato;
+          return "<tr><td class='c'>" + (fatto ? "☑" : "☐") + "</td><td>" + r.pos + "°</td><td>" + esc(r.premi.map(function (p) { return p.premio + (p.q > 1 ? " × " + p.q : ""); }).join(" · ")) + "</td>" +
+            (stima ? "" : "<td>" + esc(r.x.nome) + "</td>") + "</tr>";
+        }).join("") + "</table></div>";
+      });
+    });
+    w.document.write(h + "</body></html>"); w.document.close();
   }
 
   function vMagazzino(box) {
