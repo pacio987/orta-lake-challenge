@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Orta Lake Challenge – Gestione iscrizioni</title>
@@ -112,6 +114,9 @@
   table.mov select { max-width:330px; font:inherit; }
   table.mov .nota { color:#8a5a00; font-size:.82rem; margin-top:3px; }
   .scorri { overflow-x:auto; }
+  /* dati salvati sul dispositivo mostrati in attesa di quelli aggiornati: niente clic finché non arrivano */
+  body.in-attesa main, body.in-attesa #tabs { pointer-events:none; opacity:.6; }
+  #attesa { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; background:#fff8e1; color:#7a5b00; border:1px solid #f0d78a; border-radius:8px; padding:8px 14px; font-size:.92rem; box-shadow:0 2px 8px rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
@@ -154,6 +159,6 @@
 <script src="risultati-portale.js"></script>
 <script src="archivio-portale.js"></script>
 <script src="pagamenti-portale.js?v=2"></script>
-<script src="gestione.js?v=4"></script>
+<script src="gestione.js?v=5"></script>
 </body>
 </html>

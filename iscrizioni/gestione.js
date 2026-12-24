@@ -101,24 +101,44 @@
     return s;
   }
 
+  // ---------- ultima versione salvata su questo dispositivo: si mostra subito, poi si aggiorna ----------
+  var CK = "olc_org_dati";
+  function cacheLeggi() { try { var x = JSON.parse(localStorage.getItem(CK) || "null"); return x && x.api === API && Date.now() - x.t < 30 * 864e5 ? x.d : null; } catch (e) { return null; } }
+  function cacheScrivi(d) { try { localStorage.setItem(CK, JSON.stringify({ t: Date.now(), api: API, d: d })); } catch (e) { try { localStorage.removeItem(CK); } catch (x) {} } }
+  function cacheTogli() { try { localStorage.removeItem(CK); } catch (e) {} }
+  function attesa(on) {
+    document.body.classList.toggle("in-attesa", !!on);
+    var b = $("#attesa");
+    if (on && !b) document.body.appendChild(el("div", { id: "attesa", text: "Dati salvati su questo dispositivo: aggiornamento in corso…" }));
+    if (!on && b) b.remove();
+  }
+  function apriPortale() {
+    $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#aggiorna").hidden = false;
+    $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso);
+    mostra(VISTA);
+  }
+
   // ---------- accesso ----------
-  function entra(pw) {
+  function entra(pw, auto) {
     KEY = pw;
     $("#login-msg").innerHTML = "";
+    var c = auto ? cacheLeggi() : null;
+    if (c) { try { D = c; apriPortale(); attesa(true); } catch (e) { D = null; attesa(false); } }
     return op("dati").then(function (r) {
-      D = r;
+      D = r; cacheScrivi(r); attesa(false);
       try { localStorage.setItem("olc_org", pw); } catch (e) {}
-      $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#aggiorna").hidden = false;
-      $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso);
-      mostra(VISTA);
+      apriPortale();
     }).catch(function (e) {
-      KEY = null; try { localStorage.removeItem("olc_org"); } catch (x) {}
+      attesa(false);
+      KEY = null; D = null; cacheTogli(); try { localStorage.removeItem("olc_org"); } catch (x) {}
+      $("#tabs").hidden = true; $("#esci").hidden = true; $("#aggiorna").hidden = true;
+      document.querySelectorAll("main > [id^='v-']").forEach(function (v) { v.hidden = true; v.innerHTML = ""; });
       $("#login").hidden = false;
       $("#login-msg").appendChild(el("div", { class: "msg err", text: e.message.replace(/^Error:\s*/, "") }));
     });
   }
-  function esci() { try { localStorage.removeItem("olc_org"); } catch (e) {} location.reload(); }
-  function ricarica() { return op("dati").then(function (r) { D = r; $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso); mostra(VISTA); }); }
+  function esci() { try { localStorage.removeItem("olc_org"); } catch (e) {} cacheTogli(); location.reload(); }
+  function ricarica() { return op("dati").then(function (r) { D = r; cacheScrivi(r); $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso); mostra(VISTA); }); }
 
   function mostra(v) {
     VISTA = v;
@@ -550,6 +570,6 @@
     $("#aggiorna").addEventListener("click", function () { ricarica().catch(function (e) { alert(e.message); }); });
     window.addEventListener("beforeunload", function (e) { if (Object.keys(PETT_MOD).length || Object.keys(BLOC_MOD).length) { e.preventDefault(); e.returnValue = ""; } });
     var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {}
-    if (k) { $("#login").hidden = true; entra(k); }
+    if (k) { $("#login").hidden = true; entra(k, true); }
   });
 })();

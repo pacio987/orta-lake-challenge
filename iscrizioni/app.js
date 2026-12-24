@@ -603,21 +603,41 @@
     LANG = saved || (I18N[nav] ? nav : "en");
     var q = new URLSearchParams(location.search); if (q.get("lang") && I18N[q.get("lang")]) LANG = q.get("lang");
     if (q.get("org") === "1") { var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {} if (k) ORG = { key: k, mail: false }; }
-    var cfgP = API ? fetch(API + "?azione=config").then(function (r) { return r.json(); }) : Promise.resolve(window.CONFIG_DEMO);
-    cfgP.then(function (c) {
-      CFG = c;
-      var tok = q.get("t");
-      return (tok && API) ? loadEdit(tok) : null;
+    // La configurazione (date, quote, elenchi di società e nazioni) si salva su questo dispositivo: alla visita successiva
+    // la pagina si apre subito con quella e intanto chiede quella aggiornata; se è cambiata, ridisegna (i dati scritti restano).
+    var CK = "olc_cfg", tok = q.get("t"), salvata = null;
+    try { var x = JSON.parse(localStorage.getItem(CK) || "null"); if (x && API && x.api === API && Date.now() - x.t < 7 * 864e5 && x.d && x.d.quote) salvata = x.d; } catch (e) {}
+    var freshP = API ? fetch(API + "?azione=config").then(function (r) { return r.json(); }).then(function (c) {
+      if (!c || !c.quote) throw new Error("config");
+      try { localStorage.setItem(CK, JSON.stringify({ t: Date.now(), api: API, d: c })); } catch (e) {}
+      return c;
+    }) : Promise.resolve(window.CONFIG_DEMO);
+    var editP = (tok && API) ? loadEdit(tok) : Promise.resolve(null);   // in parallelo con la configurazione
+    Promise.all([salvata ? Promise.resolve(salvata) : freshP, editP]).then(function (x) {
+      CFG = x[0];
     }).then(function () {
       var closed = new Date() > new Date(CFG.chiusura);
       BASE = statoBozza();
       if (!ORG && !closed) BOZZA = leggiBozza(EDIT ? EDIT.modificata : "");
       renderAll();
-      if (closed && !(ORG && EDIT)) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); }
+      var nuova = function () { if (salvata) freshP.then(function (c) { if (JSON.stringify(c) !== JSON.stringify(CFG)) aggiornaConfig(c); }).catch(function () {}); };
+      if (closed && !(ORG && EDIT)) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); nuova(); return; }
       $("#receipt").addEventListener("change", onReceipt);
       $("#submit").addEventListener("click", submit);
       window.addEventListener("pagehide", function () { if (BOZZA_T) { clearTimeout(BOZZA_T); scriviBozza(); } });
+      nuova();
     }).catch(function () { document.body.appendChild(el("p", { class: "msg big", text: T("err_net") })); });
+  }
+  /** Arrivata una configurazione diversa da quella salvata: ridisegna la pagina rimettendo il cursore dov'era.
+      Se cambia l'apertura/chiusura delle iscrizioni ricarica la pagina (la configurazione nuova è già salvata). */
+  function aggiornaConfig(c) {
+    var ora = new Date(), primaChiusa = ora > new Date(CFG.chiusura), dopoChiusa = ora > new Date(c.chiusura);
+    if (primaChiusa !== dopoChiusa || !$("#submit")) { location.reload(); return; }
+    var sel = "main input, main select, main textarea", a = document.activeElement, i = Array.prototype.indexOf.call(document.querySelectorAll(sel), a), pos = null;
+    try { if (a && a.selectionStart != null) pos = [a.selectionStart, a.selectionEnd]; } catch (e) {}
+    CFG = c;
+    renderAll();
+    if (i >= 0) { var b = document.querySelectorAll(sel)[i]; if (b) { b.focus(); try { if (pos) b.setSelectionRange(pos[0], pos[1]); } catch (e) {} } }
   }
   document.addEventListener("DOMContentLoaded", start);
 })();

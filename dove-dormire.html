@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dove dormire – Orta Lake Challenge</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { --verde-cldo:#1f8a5e; }
+  #lingue { position:relative; z-index:2; display:flex; flex-wrap:wrap; gap:.35rem; margin-top:1.1rem; }
+  #lingue button { font:inherit; font-size:.85rem; padding:.3rem .65rem; border-radius:999px; border:1px solid rgba(255,255,255,.45); background:transparent; color:#fff; cursor:pointer; }
+  #lingue button.on { background:var(--verde-cldo); border-color:var(--verde-cldo); font-weight:600; }
+  .avviso { background:#fff; border-left:4px solid var(--verde-cldo); border-radius:8px; padding:.8rem 1rem; line-height:1.5; margin:0 0 1rem; }
+  #filtri { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1.2rem; }
+  #filtri button { font:inherit; font-size:.9rem; padding:.35rem .8rem; border-radius:999px; border:1px solid var(--bordo); background:#fff; color:var(--testo); cursor:pointer; }
+  #filtri button.on { background:var(--blu-lago-2); border-color:var(--blu-lago-2); color:#fff; }
+  h2.localita { font-family:Georgia,"Times New Roman",serif; font-weight:400; color:var(--blu-lago); font-size:1.35rem; margin:1.6rem 0 .6rem; padding-bottom:.25rem; border-bottom:2px solid var(--ottone-chiaro); }
+  .griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:.9rem; }
+  .struttura { background:#fff; border:1px solid var(--bordo); border-radius:10px; padding:1rem 1rem .9rem; display:flex; flex-direction:column; gap:.55rem; }
+  .struttura h3 { margin:0; font-size:1.08rem; color:var(--blu-lago); }
+  .tipo { display:inline-block; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; color:var(--testo-tenue); margin-top:.15rem; }
+  table.prezzi { border-collapse:collapse; width:100%; font-size:.93rem; }
+  table.prezzi td { padding:.22rem 0; border-bottom:1px dotted var(--bordo); }
+  table.prezzi td.p { text-align:right; font-weight:600; white-space:nowrap; }
+  .piccolo { font-size:.78rem; color:var(--testo-tenue); }
+  .colazione { font-size:.88rem; }
+  .nota { font-size:.9rem; line-height:1.45; background:#F6F8F7; border-radius:6px; padding:.45rem .6rem; }
+  .contatti { display:flex; flex-wrap:wrap; gap:.35rem .9rem; font-size:.92rem; margin-top:auto; padding-top:.3rem; }
+  .contatti a { color:var(--verde-cldo); text-decoration:none; font-weight:600; }
+  .contatti a:hover { text-decoration:underline; }
+  .vuoto { background:#fff; border:1px dashed var(--bordo); border-radius:10px; padding:1.4rem; text-align:center; color:var(--testo-tenue); line-height:1.5; }
+  .chiusura { margin-top:1.6rem; font-size:.88rem; color:var(--testo-tenue); line-height:1.5; }
+  .chiusura a { color:var(--verde-cldo); }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo-header" src="logo_OrtaLakeChallenge_bianco.png" alt="Orta Lake Challenge">
+  <p class="eyebrow" id="t-quando">Lago d'Orta</p>
+  <h1 id="t-titolo">Dove dormire</h1>
+  <p class="sottotitolo" id="t-sotto"></p>
+  <div id="lingue"></div>
+</header>
+
+<main>
+  <p class="avviso" id="t-come"></p>
+  <div id="filtri"></div>
+  <div id="elenco"><p class="vuoto" id="t-carico"></p></div>
+  <p class="chiusura" id="t-chiusura"></p>
+</main>
+
+<footer id="t-footer">Orta Lake Challenge · ASD Canottieri Lago d'Orta</footer>
+
+<script src="iscrizioni/config.js"></script>
+<script>
+(function () {
+  var LINGUE = [["it", "Italiano"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["nl", "Nederlands"], ["cs", "Čeština"], ["es", "Español"]];
+  var T = {
+    it: { titolo: "Dove dormire", sotto: "Alberghi, B&B, appartamenti e campeggi intorno al Lago d'Orta che offrono prezzi per atleti e accompagnatori.",
+      come: "Si prenota direttamente con la struttura: scrivete o telefonate dicendo che venite per l'Orta Lake Challenge. I prezzi sono a notte per camera.",
+      tutte: "Tutte le località", carico: "Caricamento delle offerte…", errore: "Non riesco a caricare le offerte. Riprova più tardi.",
+      vuoto: "Non ci sono ancora offerte pubblicate: le aggiungiamo man mano che le strutture rispondono. Torna a controllare più avanti.",
+      singola: "Singola", doppia: "Doppia", tripla: "Tripla", quadrupla: "Quadrupla", a_notte: "prezzo a notte per camera",
+      col_inclusa: "Colazione inclusa", col_esclusa: "Colazione esclusa", "col_a parte": "Colazione a parte",
+      tel: "Telefono", email: "E-mail", sito: "Sito", mappa: "Mappa",
+      chiusura: "Prezzi e condizioni sono quelli comunicati dalle strutture e possono cambiare: verificateli quando prenotate. Altre domande: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Appartamenti", "Agriturismo": "Agriturismo", "Campeggio": "Campeggio", "Casa per ferie": "Casa per ferie", "Locanda": "Locanda", "Resort": "Resort" },
+      mesi: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"] },
+    en: { titolo: "Where to stay", sotto: "Hotels, B&Bs, apartments and campsites around Lake Orta offering rates for athletes and companions.",
+      come: "Book directly with the accommodation: write or call and say you are coming for the Orta Lake Challenge. Prices are per room per night.",
+      tutte: "All places", carico: "Loading offers…", errore: "The offers could not be loaded. Please try again later.",
+      vuoto: "No offers have been published yet: we add them as the accommodations reply. Please check again later.",
+      singola: "Single", doppia: "Double", tripla: "Triple", quadrupla: "Quadruple", a_notte: "price per room per night",
+      col_inclusa: "Breakfast included", col_esclusa: "Breakfast not included", "col_a parte": "Breakfast extra",
+      tel: "Phone", email: "E-mail", sito: "Website", mappa: "Map",
+      chiusura: "Prices and conditions are those given by the accommodations and may change: please check them when you book. Other questions: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Apartments", "Agriturismo": "Farm stay", "Campeggio": "Campsite", "Casa per ferie": "Guest house", "Locanda": "Inn", "Resort": "Resort" },
+      mesi: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] },
+    de: { titolo: "Unterkünfte", sotto: "Hotels, B&Bs, Ferienwohnungen und Campingplätze rund um den Ortasee mit Preisen für Athleten und Begleitpersonen.",
+      come: "Buchen Sie direkt bei der Unterkunft: Schreiben Sie oder rufen Sie an und sagen Sie, dass Sie zur Orta Lake Challenge kommen. Die Preise gelten pro Zimmer und Nacht.",
+      tutte: "Alle Orte", carico: "Angebote werden geladen…", errore: "Die Angebote konnten nicht geladen werden. Bitte versuchen Sie es später noch einmal.",
+      vuoto: "Noch keine Angebote veröffentlicht: Wir ergänzen sie, sobald die Unterkünfte antworten. Schauen Sie später wieder vorbei.",
+      singola: "Einzelzimmer", doppia: "Doppelzimmer", tripla: "Dreibettzimmer", quadrupla: "Vierbettzimmer", a_notte: "Preis pro Zimmer und Nacht",
+      col_inclusa: "Frühstück inklusive", col_esclusa: "ohne Frühstück", "col_a parte": "Frühstück gegen Aufpreis",
+      tel: "Telefon", email: "E-Mail", sito: "Website", mappa: "Karte",
+      chiusura: "Preise und Bedingungen stammen von den Unterkünften und können sich ändern: Bitte prüfen Sie sie bei der Buchung. Weitere Fragen: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Ferienwohnungen", "Agriturismo": "Agriturismo (Bauernhof)", "Campeggio": "Campingplatz", "Casa per ferie": "Gästehaus", "Locanda": "Gasthof", "Resort": "Resort" },
+      mesi: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"] },
+    fr: { titolo: "Où dormir", sotto: "Hôtels, B&B, appartements et campings autour du lac d'Orta proposant des tarifs pour les athlètes et leurs accompagnateurs.",
+      come: "La réservation se fait directement auprès de l'établissement : écrivez ou téléphonez en précisant que vous venez pour l'Orta Lake Challenge. Les prix s'entendent par chambre et par nuit.",
+      tutte: "Toutes les localités", carico: "Chargement des offres…", errore: "Impossible de charger les offres. Veuillez réessayer plus tard.",
+      vuoto: "Aucune offre publiée pour l'instant : nous les ajoutons au fur et à mesure des réponses des établissements. Revenez plus tard.",
+      singola: "Simple", doppia: "Double", tripla: "Triple", quadrupla: "Quadruple", a_notte: "prix par chambre et par nuit",
+      col_inclusa: "Petit-déjeuner inclus", col_esclusa: "Petit-déjeuner non inclus", "col_a parte": "Petit-déjeuner en supplément",
+      tel: "Téléphone", email: "E-mail", sito: "Site", mappa: "Carte",
+      chiusura: "Les prix et conditions sont ceux communiqués par les établissements et peuvent changer : vérifiez-les lors de la réservation. Autres questions : {e}",
+      tipi: { "Hotel": "Hôtel", "B&B": "B&B", "Appartamenti": "Appartements", "Agriturismo": "Gîte à la ferme", "Campeggio": "Camping", "Casa per ferie": "Maison d'accueil", "Locanda": "Auberge", "Resort": "Resort" },
+      mesi: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
+    nl: { titolo: "Overnachten", sotto: "Hotels, B&B's, appartementen en campings rond het Ortameer met prijzen voor roeiers en begeleiders.",
+      come: "Boek rechtstreeks bij de accommodatie: schrijf of bel en zeg dat u voor de Orta Lake Challenge komt. De prijzen zijn per kamer per nacht.",
+      tutte: "Alle plaatsen", carico: "Aanbiedingen laden…", errore: "De aanbiedingen konden niet worden geladen. Probeer het later opnieuw.",
+      vuoto: "Er zijn nog geen aanbiedingen gepubliceerd: we voegen ze toe zodra de accommodaties antwoorden. Kijk later nog eens.",
+      singola: "Eenpersoons", doppia: "Tweepersoons", tripla: "Driepersoons", quadrupla: "Vierpersoons", a_notte: "prijs per kamer per nacht",
+      col_inclusa: "Ontbijt inbegrepen", col_esclusa: "Zonder ontbijt", "col_a parte": "Ontbijt tegen meerprijs",
+      tel: "Telefoon", email: "E-mail", sito: "Website", mappa: "Kaart",
+      chiusura: "Prijzen en voorwaarden zijn opgegeven door de accommodaties en kunnen veranderen: controleer ze bij het boeken. Andere vragen: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Appartementen", "Agriturismo": "Agriturismo (boerderij)", "Campeggio": "Camping", "Casa per ferie": "Gastenverblijf", "Locanda": "Herberg", "Resort": "Resort" },
+      mesi: ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"] },
+    cs: { titolo: "Ubytování", sotto: "Hotely, B&B, apartmány a kempy u jezera Orta s cenami pro sportovce a doprovod.",
+      come: "Rezervujte přímo u ubytování: napište nebo zavolejte a uveďte, že přijíždíte na Orta Lake Challenge. Ceny jsou za pokoj a noc.",
+      tutte: "Všechna místa", carico: "Načítám nabídky…", errore: "Nabídky se nepodařilo načíst. Zkuste to prosím později.",
+      vuoto: "Zatím nejsou zveřejněny žádné nabídky: přidáváme je postupně, jak ubytování odpovídají. Podívejte se sem později.",
+      singola: "Jednolůžkový", doppia: "Dvoulůžkový", tripla: "Třílůžkový", quadrupla: "Čtyřlůžkový", a_notte: "cena za pokoj a noc",
+      col_inclusa: "Snídaně v ceně", col_esclusa: "Bez snídaně", "col_a parte": "Snídaně za příplatek",
+      tel: "Telefon", email: "E-mail", sito: "Web", mappa: "Mapa",
+      chiusura: "Ceny a podmínky uvádějí jednotlivá ubytování a mohou se změnit: ověřte si je při rezervaci. Další dotazy: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Apartmány", "Agriturismo": "Agroturistika", "Campeggio": "Kemp", "Casa per ferie": "Penzion", "Locanda": "Hostinec", "Resort": "Resort" },
+      mesi: ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"] },
+    es: { titolo: "Dónde dormir", sotto: "Hoteles, B&B, apartamentos y campings alrededor del lago de Orta con precios para atletas y acompañantes.",
+      come: "Se reserva directamente con el alojamiento: escriba o llame indicando que viene para la Orta Lake Challenge. Los precios son por habitación y noche.",
+      tutte: "Todas las localidades", carico: "Cargando ofertas…", errore: "No se han podido cargar las ofertas. Inténtelo más tarde.",
+      vuoto: "Todavía no hay ofertas publicadas: las añadimos a medida que responden los alojamientos. Vuelva a consultar más adelante.",
+      singola: "Individual", doppia: "Doble", tripla: "Triple", quadrupla: "Cuádruple", a_notte: "precio por habitación y noche",
+      col_inclusa: "Desayuno incluido", col_esclusa: "Desayuno no incluido", "col_a parte": "Desayuno aparte",
+      tel: "Teléfono", email: "E-mail", sito: "Web", mappa: "Mapa",
+      chiusura: "Los precios y condiciones son los que indican los alojamientos y pueden cambiar: compruébelos al reservar. Otras preguntas: {e}",
+      tipi: { "Hotel": "Hotel", "B&B": "B&B", "Appartamenti": "Apartamentos", "Agriturismo": "Agroturismo", "Campeggio": "Camping", "Casa per ferie": "Casa de huéspedes", "Locanda": "Posada", "Resort": "Resort" },
+      mesi: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] }
+  };
+  var q = new URLSearchParams(location.search), LANG = q.get("lang"), DATI = null, FILTRO = "";
+  try { LANG = LANG || localStorage.getItem("olc_lang"); } catch (e) {}
+  LANG = T[LANG] ? LANG : (T[(navigator.language || "it").slice(0, 2).toLowerCase()] ? (navigator.language || "it").slice(0, 2).toLowerCase() : "it");
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function prezzo(v) { v = String(v || "").trim(); if (!v) return ""; return /[a-z]/i.test(v) ? esc(v) : "€ " + esc(v.replace(/\s*-\s*/, "–")); }
+  function periodo(a, b) {
+    var M = T[LANG].mesi, x = String(a || "").split("-"), y = String(b || a || "").split("-");
+    if (x.length < 3) return "";
+    var g1 = Number(x[2]), g2 = Number(y[2]), m1 = M[Number(x[1]) - 1], m2 = M[Number(y[1]) - 1];
+    if (LANG === "en") return m1 + " " + g1 + (x[1] === y[1] ? "–" + g2 : " – " + m2 + " " + g2) + ", " + y[0];
+    if (LANG === "de" || LANG === "cs") return g1 + "." + (x[1] === y[1] ? "–" : " " + m1 + " – ") + g2 + ". " + m2 + " " + y[0];
+    if (LANG === "es") return g1 + (x[1] === y[1] ? "–" : " de " + m1 + " – ") + g2 + " de " + m2 + " de " + y[0];
+    return g1 + (x[1] === y[1] ? "–" : " " + m1 + " – ") + g2 + " " + m2 + " " + y[0];
+  }
+  function lingue() {
+    $("lingue").innerHTML = LINGUE.map(function (l) { return '<button type="button" data-l="' + l[0] + '" class="' + (l[0] === LANG ? "on" : "") + '">' + l[1] + "</button>"; }).join("");
+    Array.prototype.forEach.call($("lingue").querySelectorAll("button"), function (b) {
+      b.onclick = function () { LANG = b.dataset.l; try { localStorage.setItem("olc_lang", LANG); } catch (e) {} disegna(); };
+    });
+  }
+  function scheda(h, L) {
+    var righe = ["singola", "doppia", "tripla", "quadrupla"].filter(function (k) { return String(h[k] || "").trim(); })
+      .map(function (k) { return "<tr><td>" + L[k] + '</td><td class="p">' + prezzo(h[k]) + "</td></tr>"; }).join("");
+    var nota = LANG === "it" ? h.note_it : (h.note_en || h.note_it);
+    var mappa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(h.nome + " " + h.localita);
+    var c = [];
+    if (h.telefono) c.push('<a href="tel:' + esc(h.telefono.replace(/[^\d+]/g, "")) + '">' + esc(h.telefono) + "</a>");
+    if (h.email) c.push('<a href="mailto:' + esc(h.email) + '?subject=' + encodeURIComponent("Orta Lake Challenge " + (DATI.anno || "")) + '">' + L.email + "</a>");
+    if (/^https?:\/\//.test(h.sito)) c.push('<a href="' + esc(h.sito) + '" target="_blank" rel="noopener">' + L.sito + "</a>");
+    c.push('<a href="' + mappa + '" target="_blank" rel="noopener">' + L.mappa + "</a>");
+    return '<article class="struttura"><div><h3>' + esc(h.nome) + "</h3>" + (h.tipo ? '<span class="tipo">' + esc(L.tipi[h.tipo] || h.tipo) + "</span>" : "") + "</div>" +
+      (righe ? '<div><table class="prezzi">' + righe + '</table><span class="piccolo">' + L.a_notte + "</span></div>" : "") +
+      (L["col_" + h.colazione] ? '<div class="colazione">☕ ' + L["col_" + h.colazione] + "</div>" : "") +
+      (nota ? '<div class="nota">' + esc(nota) + "</div>" : "") +
+      '<div class="contatti">' + c.join("") + "</div></article>";
+  }
+  function disegna() {
+    var L = T[LANG];
+    document.documentElement.lang = LANG;
+    document.title = L.titolo + " – Orta Lake Challenge";
+    $("t-titolo").textContent = L.titolo; $("t-sotto").textContent = L.sotto; $("t-come").textContent = L.come;
+    lingue();
+    if (!DATI) { $("t-carico") && ($("t-carico").textContent = L.carico); return; }
+    if (DATI.errore) { $("elenco").innerHTML = '<p class="vuoto">' + L.errore + "</p>"; return; }
+    $("t-quando").textContent = "Lago d'Orta" + (DATI.data_inizio ? " · " + periodo(DATI.data_inizio, DATI.data_fine) : "");
+    var e = DATI.email_contatto || "olc@canottierilagodorta.it";
+    $("t-chiusura").innerHTML = esc(L.chiusura).replace("{e}", '<a href="mailto:' + esc(e) + '">' + esc(e) + "</a>");
+    var A = DATI.alberghi || [];
+    if (!A.length) { $("filtri").innerHTML = ""; $("elenco").innerHTML = '<p class="vuoto">' + L.vuoto + "</p>"; return; }
+    var gruppi = {};
+    A.forEach(function (h) { var k = h.localita || "–"; (gruppi[k] = gruppi[k] || []).push(h); });
+    var luoghi = Object.keys(gruppi).sort(function (a, b) { return a.localeCompare(b, "it"); });
+    if (FILTRO && !gruppi[FILTRO]) FILTRO = "";
+    $("filtri").innerHTML = luoghi.length > 1 ? ['<button type="button" data-f="" class="' + (FILTRO ? "" : "on") + '">' + L.tutte + " (" + A.length + ")</button>"]
+      .concat(luoghi.map(function (k) { return '<button type="button" data-f="' + esc(k) + '" class="' + (FILTRO === k ? "on" : "") + '">' + esc(k) + " (" + gruppi[k].length + ")</button>"; })).join("") : "";
+    Array.prototype.forEach.call($("filtri").querySelectorAll("button"), function (b) { b.onclick = function () { FILTRO = b.dataset.f; disegna(); }; });
+    $("elenco").innerHTML = luoghi.filter(function (k) { return !FILTRO || k === FILTRO; }).map(function (k) {
+      return '<h2 class="localita">' + esc(k) + '</h2><div class="griglia">' +
+        gruppi[k].sort(function (a, b) { return a.nome.localeCompare(b.nome, "it"); }).map(function (h) { return scheda(h, L); }).join("") + "</div>";
+    }).join("");
+  }
+  // l'ultimo elenco visto su questo dispositivo si mostra subito, poi arriva quello aggiornato
+  var API = window.OLC_API, CK = "olc_alberghi";
+  try { var x = JSON.parse(localStorage.getItem(CK) || "null"); if (x && x.api === API && Date.now() - x.t < 30 * 864e5 && x.d && x.d.ok) DATI = x.d; } catch (e) {}
+  disegna();
+  if (!API) { DATI = { errore: true }; disegna(); return; }
+  fetch(API + "?azione=alberghi").then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!(d && d.ok)) throw new Error("dati");
+      try { localStorage.setItem(CK, JSON.stringify({ t: Date.now(), api: API, d: d })); } catch (e) {}
+      DATI = d; disegna();
+    })
+    .catch(function () { if (!DATI) { DATI = { errore: true }; disegna(); } });
+})();
+</script>
+<script src="loghi.js?v=2" defer></script>
+</body>
+</html>
