@@ -239,7 +239,7 @@
           el("tbody", {}, nl.elenco.slice().sort(function (x, y) { return String(x.atleta).localeCompare(String(y.atleta), "it"); }).map(function (x) {
             var st = STN[x.stato] || ["att", "in attesa"];
             return el("tr", {}, [el("td", {}, [el("a", { href: "#", text: x.codice, onclick: function (e) { e.preventDefault(); FILTRO.testo = x.codice; FILTRO.tipo = "tutte"; mostra("iscrizioni"); } })]),
-              el("td", { text: x.atleta }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
+              el("td", { text: x.atleta + (x.manuale ? " (aggiunto da Stefano)" : "") }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
               el("td", {}, [el("span", { class: "badge " + st[0], text: st[1] })]), el("td", { text: x.barca || "" })]);
           }))])]));
     }

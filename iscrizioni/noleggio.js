@@ -114,6 +114,7 @@
       if (f === true) c.classList.add("adatto"); else if (f === false) c.classList.add("fuori");
     });
   }
+  function richiestaDi(a) { return (D.richieste || []).filter(function (x) { return x.codice === a.codice && norm(x.cognome + " " + x.nome) === norm(a.cognome + " " + a.nome); })[0]; }
   function rich(k) { return (D.richieste || []).filter(function (x) { return x.chiave === k; })[0]; }
 
   // ---------- cartellini ----------
@@ -131,7 +132,7 @@
   function cartPersona(r, azioni) {
     return el("div", { class: "postit persona" + (r.stato === "non disponibile" ? " nd" : ""), "data-tipo": "persona", "data-id": r.chiave }, [
       r.pettorale !== "" && r.pettorale != null ? el("span", { class: "pett", text: "#" + r.pettorale }) : null,
-      el("div", { class: "t", text: r.cognome + " " + r.nome })].concat(righePersona(r), [azioni ? el("div", { class: "az" }, azioni) : null]));
+      el("div", { class: "t", text: r.cognome + " " + r.nome }), r.manuale ? el("div", { class: "r lab", text: "aggiunto a mano" }) : null].concat(righePersona(r), [azioni ? el("div", { class: "az" }, azioni) : null]));
   }
   function cartBarca(b, r, azioni) {
     var f = r ? inFascia(r, b) : null, ft = fasciaTesto(b);
@@ -162,6 +163,7 @@
     if (AVVISO) v.appendChild(el("div", { class: "msg " + AVVISO.tipo, text: AVVISO.testo }));
     v.appendChild(el("div", { class: "riga noprint", style: "margin-bottom:10px" }, [
       el("button", { onclick: function () { dlgBarca(null); }, text: "+ Aggiungi barca" }),
+      el("button", { onclick: dlgScegli, text: "+ Aggiungi atleta" }),
       el("button", { class: "sec", onclick: importa, text: "Importa elenco barche (Excel o CSV)" }),
       el("button", { class: "sec", onclick: stampa, text: "Stampa abbinamenti" }),
       el("span", { class: "spazio" }),
@@ -173,7 +175,7 @@
     var tav = el("div", { class: "tavolo" });
     var cp = el("div", { class: "mucchio" }), cb = el("div", { class: "mucchio" });
     att.forEach(function (r) {
-      var c = cartPersona(r, [el("button", { class: "mini", onclick: function () { dlgNonDisp(r); }, text: "Non disponibile" })]);
+      var c = cartPersona(r, pulsantiPersona(r, [el("button", { class: "mini", onclick: function () { dlgNonDisp(r); }, text: "Non disponibile" })]));
       trascinabile(c, "persona", r.chiave); cp.appendChild(c);
     });
     if (!att.length) cp.appendChild(el("div", { class: "vuoto", text: (D.richieste || []).length ? "Tutte le richieste hanno una risposta." : "Ancora nessuna richiesta dal modulo." }));
@@ -189,7 +191,7 @@
     var cc = el("div", { class: "coppie" });
     ass.forEach(function (r) {
       var b = barca(r.barca_id) || { id: r.barca_id, nome: "(barca eliminata)" };
-      var pp = cartPersona(r, null), bb = cartBarca(b, r, [
+      var pp = cartPersona(r, pulsantiPersona(r, [])), bb = cartBarca(b, r, [
         el("button", { class: "mini", onclick: function () { if (confirm("Staccare \"" + b.nome + "\" da " + r.cognome + " " + r.nome + "?\nI " + ((D.impostazioni || {}).quota || 30) + " € escono dalla quota e la richiesta torna da abbinare.")) chiama("stacca", { richiesta: r.chiave }); }, text: "Stacca" }),
         el("button", { class: "mini", onclick: function () { dlgBarca(b); }, text: "Modifica barca" })]);
       bb.appendChild(el("span", { class: "spilla" }));
@@ -200,17 +202,24 @@
     if (nd.length) {
       var cn = el("div", { class: "mucchio" });
       nd.forEach(function (r) {
-        var c = cartPersona(r, [el("button", { class: "mini", onclick: function () { chiama("esito", { richiesta: r.chiave, valore: "" }); }, text: "Rimetti da abbinare" })]);
+        var c = cartPersona(r, pulsantiPersona(r, [el("button", { class: "mini", onclick: function () { chiama("esito", { richiesta: r.chiave, valore: "" }); }, text: "Rimetti da abbinare" })]));
         if (r.nota) c.insertBefore(el("div", { class: "r" }, [el("b", { text: "Nota: " }), r.nota]), c.querySelector(".az"));
         cn.appendChild(c);
       });
       v.appendChild(el("div", { class: "card" }, [el("h3", { text: "Non disponibile (" + nd.length + ")" }), cn]));
     }
   }
+  function pulsantiPersona(r, prima) {
+    var l = prima.concat([el("button", { class: "mini", onclick: function () { dlgAtleta(r, null); }, text: "Dati" })]);
+    if (r.manuale && r.stato !== "assegnata") l.push(el("button", { class: "mini", onclick: function () {
+      if (confirm("Togliere " + r.cognome + " " + r.nome + " dal noleggio?")) chiama("togli", { richiesta: r.chiave });
+    }, text: "Togli" }));
+    return l;
+  }
   function tile(t, n) { return el("div", { class: "card", style: "margin:0" }, [el("div", { class: "lab", text: t }), el("div", { class: "num", text: n })]); }
 
   // ---------- finestre ----------
-  function apriDlg(figli) { var d = $("#dlg"); d.innerHTML = ""; figli.forEach(function (f) { if (f) d.appendChild(f); }); d.showModal(); return d; }
+  function apriDlg(figli) { var d = $("#dlg"); d.innerHTML = ""; figli.forEach(function (f) { if (f) d.appendChild(f); }); if (!d.open) d.showModal(); return d; }
   function chiudiDlg() { $("#dlg").close(); }
   function dlgNonDisp(r) {
     var t = el("textarea", { rows: "3", placeholder: "Es. nessuna barca adatta al peso; proposta alternativa…" });
@@ -219,6 +228,55 @@
       el("label", {}, ["Nota (facoltativa)", t]),
       el("div", { class: "riga" }, [el("button", { onclick: function () { chiudiDlg(); chiama("esito", { richiesta: r.chiave, valore: "non disponibile", nota: t.value.trim() }); }, text: "Segna non disponibile" }),
         el("button", { class: "sec", onclick: chiudiDlg, text: "Annulla" })])]);
+  }
+  // dati dell'atleta per il noleggio: r = richiesta esistente (correzione), a = atleta iscritto da aggiungere
+  var ESP = ["meno di 2 anni", "da 2 a 5 anni", "più di 5 anni"], SCARPE = [["scarpe della barca", "scarpe della barca"], ["scarpe proprie da fissare", "porta le sue scarpe"]];
+  function dlgAtleta(r, a) {
+    var x = r || {}, chi = r || a, campi = {};
+    function c(k, lab, tipo) { var i = el("input", { type: tipo || "text", inputmode: tipo === "number" ? "decimal" : null }); i.value = x[k] == null ? "" : x[k]; campi[k] = i; return el("label", {}, [lab, i]); }
+    function sel(k, lab, opz) {
+      var s2 = el("select", {}, [el("option", { value: "", text: "—" })].concat(opz.map(function (o) { var v = o.push ? o[0] : o; return el("option", { value: v, selected: x[k] === v, text: o.push ? o[1] : o }); })));
+      campi[k] = s2; return el("label", {}, [lab, s2]);
+    }
+    apriDlg([el("h2", { text: (r ? "Dati di " : "Aggiungi al noleggio ") + chi.cognome + " " + chi.nome }),
+      el("p", { class: "aiuto", text: r ? (r.manuale ? "Atleta aggiunto a mano." : "Dati arrivati dal modulo: correggili se l'atleta ti ha detto altro.")
+        : (chi.societa || "") + " · " + catLabel(chi.categoria) + " · iscrizione " + chi.codice + ". I " + ((D.impostazioni || {}).quota || 30) + " € si aggiungono alla sua quota quando gli assegni la barca; finché la richiesta è aperta la conferma dell'iscrizione aspetta. L'atleta non riceve avvisi: diglielo tu." }),
+      el("div", { class: "due" }, [c("peso", "Peso (kg)", "number"), c("altezza", "Altezza (cm)", "number")]),
+      el("div", { class: "due" }, [sel("esperienza", "Esperienza in singolo", ESP), sel("scarpe", "Scarpe", SCARPE)]),
+      el("div", { class: "due" }, [c("misura", "Misura delle scarpe (EU)"), c("preferenze", "Preferenze sul modello")]),
+      el("div", { class: "riga" }, [
+        el("button", { onclick: function () {
+          var o = {}; Object.keys(campi).forEach(function (k) { o[k] = campi[k].value.trim(); });
+          chiudiDlg();
+          if (r) chiama("dati_atleta", { richiesta: r.chiave, atleta: o });
+          else chiama("aggiungi", { codice: a.codice, cognome: a.cognome, nome: a.nome, atleta: o });
+        }, text: r ? "Salva" : "Aggiungi al tavolo" }),
+        el("button", { class: "sec", onclick: chiudiDlg, text: "Annulla" })])]);
+  }
+  // scelta di un atleta già iscritto al singolo 6000 m che non ha chiesto la barca
+  function singoliSenza() {
+    return (D.atleti || []).filter(function (a) { return a.gara === "1x" && !richiestaDi(a); })
+      .sort(function (a, b) { return (a.cognome + " " + a.nome).localeCompare(b.cognome + " " + b.nome, "it"); });
+  }
+  function dlgScegli() {
+    var tutti = singoliSenza(), q = el("input", { type: "search", placeholder: "Cognome, nome, società o pettorale" }), lista = el("div", { style: "max-height:50vh;overflow:auto;margin-top:8px" });
+    function disegnaLista() {
+      var t = norm(q.value), vis = tutti.filter(function (a) { return !t || norm([a.cognome, a.nome, a.societa, a.pettorale, a.nazione].join(" ")).indexOf(t) >= 0; });
+      lista.innerHTML = "";
+      if (!tutti.length) { lista.appendChild(el("div", { class: "vuoto", text: "Tutti gli iscritti al singolo 6000 m sono già sul tavolo." })); return; }
+      vis.slice(0, 60).forEach(function (a) {
+        lista.appendChild(el("div", { class: "riga", style: "border-bottom:1px solid #e6ece9;padding:6px 0" }, [
+          el("div", { style: "flex:1" }, [el("b", { text: a.cognome + " " + a.nome }), (a.pettorale !== "" && a.pettorale != null ? " #" + a.pettorale : ""),
+            el("div", { class: "lab", text: catLabel(a.categoria) + " · " + (a.sesso === "F" ? "F" : "M") + " · " + a.anno + " · " + a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : "") + " · iscrizione " + a.codice + (iscr(a.codice).ref ? " di " + iscr(a.codice).ref : "") })]),
+          el("button", { class: "mini", onclick: function () { dlgAtleta(null, a); }, text: "Scegli" })]));
+      });
+      if (!vis.length) lista.appendChild(el("div", { class: "vuoto", text: "Nessuno con questo nome tra gli iscritti al singolo 6000 m." }));
+    }
+    q.addEventListener("input", disegnaLista);
+    apriDlg([el("h2", { text: "Aggiungi un atleta al noleggio" }),
+      el("p", { class: "aiuto", text: "Solo tra gli iscritti al singolo 6000 m che non hanno chiesto la barca nel modulo (" + tutti.length + ")." }),
+      q, lista, el("div", { class: "riga", style: "margin-top:10px" }, [el("button", { class: "sec", onclick: chiudiDlg, text: "Annulla" })])]);
+    disegnaLista(); q.focus();
   }
   function dlgBarca(b) {
     var x = b || {}, campi = {};
@@ -353,8 +411,9 @@
       el("div", { class: "scroll" }, [el("table", {}, [
         el("thead", {}, [el("tr", {}, ["Pett.", "Atleta", "Anno", "Cat.", "Gara", "Società", ""].map(function (h) { return el("th", { text: h }); }))]),
         el("tbody", {}, vis.slice(0, 400).map(function (a) {
-          var r = a.gara === "1x" && a.noleggio ? (D.richieste || []).filter(function (x) { return x.codice === a.codice && norm(x.cognome + " " + x.nome) === norm(a.cognome + " " + a.nome); })[0] : null;
-          var bd = r ? (r.stato === "assegnata" ? el("span", { class: "badge ok", text: "noleggio: " + ((barca(r.barca_id) || {}).nome || "sì") }) : r.stato === "non disponibile" ? el("span", { class: "badge no", text: "noleggio: no" }) : el("span", { class: "badge att", text: "chiede noleggio" })) : null;
+          var r = a.gara === "1x" ? richiestaDi(a) : null;
+          var bd = r ? (r.stato === "assegnata" ? el("span", { class: "badge ok", text: "noleggio: " + ((barca(r.barca_id) || {}).nome || "sì") }) : r.stato === "non disponibile" ? el("span", { class: "badge no", text: "noleggio: no" }) : el("span", { class: "badge att", text: "chiede noleggio" }))
+            : a.gara === "1x" ? el("button", { class: "mini sec", onclick: function () { dlgAtleta(null, a); }, text: "Aggiungi al noleggio" }) : null;
           return el("tr", {}, [el("td", { class: "n", text: a.pettorale }), el("td", {}, [a.cognome + " " + a.nome + " (" + (a.sesso === "F" ? "F" : "M") + ")", a.gara !== "1x" && a.equipaggio ? el("div", { class: "lab", text: a.equipaggio + (a.posto ? " · " + (a.posto === "T" ? "timoniere" : "posto " + a.posto) : "") }) : null]),
             el("td", { text: a.anno }), el("td", { text: catLabel(a.categoria) }), el("td", { text: GARE[a.gara] || a.gara }), el("td", { text: a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : "") }), el("td", {}, [bd])]);
         }))])]),
