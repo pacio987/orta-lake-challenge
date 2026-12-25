@@ -212,7 +212,7 @@
     var nl = D.noleggio || { richieste: 0, elenco: [] };
     scheda("Singoli a noleggio", nl.richieste ? nl.assegnate + " su " + nl.richieste : "0", [el("div", { class: "lab", text: nl.richieste
       ? "con la barca · " + nl.attesa + " da abbinare · " + nl.non_disponibili + " non disponibili · " + nl.barche + " barche in elenco"
-      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "noleggio.html", target: "_blank", rel: "noopener", text: "Apri il tavolo del noleggio", onclick: function (e) { e.stopPropagation(); } })]);
+      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "basa.html", target: "_blank", rel: "noopener", text: "Apri il tavolo del noleggio", onclick: function (e) { e.stopPropagation(); } })]);
     var med = medaglie();
     scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
