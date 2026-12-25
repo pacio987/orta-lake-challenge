@@ -7,7 +7,9 @@
   var GARE = { "8": "Otto 6000 m", "1x": "Singoli 6000 m", "1000": "Giovanili 1000 m", "pr3": "PR3ii 1000 m" };
   var ORDINE_GARE = ["8", "1x", "1000", "pr3"];
   var CAT = { S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitari", VT: "Master", CD: "Cadetti", AC: "Allievi C", B2: "Allievi B2", B1: "Allievi B1", PR3: "PR3ii" };
-  var K_PW = "olc_nol", K_NOME = "olc_nol_nome", K_DATI = "olc_nol_dati";
+  var K_PW = "olc_nol", K_NOME = "olc_nol_nome", K_DATI = "olc_nol_dati", K_NOME_ORG = "olc_nol_nome_org", K_NO_ORG = "olc_nol_no_portale";
+  // MODO "org": aperta da chi è già entrato nel portale degli organizzatori sullo stesso browser (stessa password, nessuna richiesta)
+  var MODO = "";
   var KEY = null, NOME = "", D = null, VISTA = "tavolo", SCELTO = null, OCCUPATO = false, AVVISO = null, CERCA = "", GARA_I = "";
 
   // ---------- utilità ----------
@@ -70,7 +72,7 @@
       disegna();
     });
   }
-  function salva() { scrivi(K_DATI, { api: API, d: D }); }
+  function salva() { scrivi(K_DATI, { api: API, d: D, modo: MODO }); }
 
   // ---------- abbinare ----------
   function abbina(chiave, barcaId) {
@@ -376,14 +378,14 @@
   function apri() {
     $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#chi").hidden = false; $("#chi").textContent = NOME; disegna();
   }
-  function entra(pw, nome) {
-    KEY = pw; NOME = nome;
+  function entra(pw, nome, daPortale) {
+    KEY = pw; NOME = nome; MODO = daPortale ? "org" : "";
     var salvati = leggi(K_DATI, null);
-    if (salvati && salvati.api === API && salvati.d && leggi(K_PW, null) === pw) { D = salvati.d; apri(); }
-    return aggiorna().then(function () { scrivi(K_PW, pw); scrivi(K_NOME, nome); apri(); }).catch(function (e) {
+    if (salvati && salvati.api === API && salvati.d && (daPortale ? salvati.modo === "org" : salvati.modo !== "org" && leggi(K_PW, null) === pw)) { D = salvati.d; apri(); }
+    return aggiorna().then(function () { if (!daPortale) { scrivi(K_PW, pw); scrivi(K_NOME, nome); } apri(); }).catch(function (e) {
       var m = String(e.message).replace(/^Error:\s*/, "");
       if (/Password|tentativi/i.test(m)) {
-        KEY = null; D = null; scrivi(K_PW, null); scrivi(K_DATI, null);
+        KEY = null; D = null; MODO = ""; if (!daPortale) scrivi(K_PW, null); scrivi(K_DATI, null);
         $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#v-tavolo").hidden = true; $("#v-iscritti").hidden = true;
         $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: m }));
       } else if (D) { AVVISO = { tipo: "err", testo: "Nessuna connessione: vedi i dati dell'ultima apertura e non puoi salvare." }; disegna(); }
@@ -400,12 +402,17 @@
       if (p) entra(p, n);
     });
     $("#pw").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#entra").click(); });
-    $("#esci").addEventListener("click", function () { scrivi(K_PW, null); scrivi(K_DATI, null); location.reload(); });
-    $("#chi").addEventListener("click", function () { var n = prompt("Il tuo nome:", NOME); if (n && n.trim()) { NOME = n.trim(); scrivi(K_NOME, NOME); $("#chi").textContent = NOME; } });
+    $("#esci").addEventListener("click", function () {
+      if (MODO === "org") { try { sessionStorage.setItem(K_NO_ORG, "1"); } catch (e) {} } else scrivi(K_PW, null);
+      scrivi(K_DATI, null); location.reload();
+    });
+    $("#chi").addEventListener("click", function () { var n = prompt("Il tuo nome:", NOME); if (n && n.trim()) { NOME = n.trim(); scrivi(MODO === "org" ? K_NOME_ORG : K_NOME, NOME); $("#chi").textContent = NOME; } });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && SCELTO) { SCELTO = null; disegna(); } });
     document.addEventListener("visibilitychange", function () { if (KEY && document.visibilityState === "visible" && !OCCUPATO && !$("#dlg").open) aggiorna().catch(function () {}); });
-    var k = leggi(K_PW, null), n = leggi(K_NOME, "");
+    var k = leggi(K_PW, null), n = leggi(K_NOME, ""), org = null, no = null;
+    try { org = localStorage.getItem("olc_org"); no = sessionStorage.getItem(K_NO_ORG); } catch (e) {}
     if (k && n) { $("#login").hidden = true; entra(k, n); }
+    else if (org && !no) { $("#login").hidden = true; entra(org, leggi(K_NOME_ORG, "") || "Patrizio", true); }
   });
   window.OLCNoleggio = { _prova: { leggiBarche: function (r) { return leggiBarche(r); }, inFascia: inFascia, setD: function (d) { D = d; } } };
 })();
