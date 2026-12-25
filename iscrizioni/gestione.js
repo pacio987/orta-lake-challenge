@@ -196,7 +196,8 @@
       var c = el("div", { class: "card", style: click ? "cursor:pointer" : "", onclick: click || null }, [el("div", { class: "lab", text: titolo }), el("div", { class: "num", text: valore })].concat(sotto || []));
       g.appendChild(c);
     }
-    scheda("Iscrizioni attive", att.length, [el("div", { class: "lab", text: ann ? ann + " annullate" : "nessuna annullata" })], function () { FILTRO.tipo = "tutte"; mostra("iscrizioni"); });
+    var nInv = att.filter(function (i) { return i.invitato; }).length;
+    scheda("Iscrizioni attive", att.length, [el("div", { class: "lab", text: (ann ? ann + " annullate" : "nessuna annullata") + (nInv ? " · " + nInv + " di invitati" : "") })], function () { FILTRO.tipo = "tutte"; mostra("iscrizioni"); });
     scheda("Atleti iscritti", Object.keys(atleti).length, [el("div", { class: "lab", text: bb.length + " barche in tutto" })]);
     scheda("Incassato", euro(inc), [el("div", { class: "lab", text: "su " + euro(tot) + " di quote · mancano " + euro(Math.max(0, tot - inc)) })]);
     scheda("Da pagare", daPag.length, [el("div", { class: "lab", text: conRic.length + " con ricevuta da controllare" })], function () { FILTRO.tipo = "dapagare"; mostra("iscrizioni"); });
@@ -239,7 +240,7 @@
           el("tbody", {}, nl.elenco.slice().sort(function (x, y) { return String(x.atleta).localeCompare(String(y.atleta), "it"); }).map(function (x) {
             var st = STN[x.stato] || ["att", "in attesa"];
             return el("tr", {}, [el("td", {}, [el("a", { href: "#", text: x.codice, onclick: function (e) { e.preventDefault(); FILTRO.testo = x.codice; FILTRO.tipo = "tutte"; mostra("iscrizioni"); } })]),
-              el("td", { text: x.atleta + (x.manuale ? " (aggiunto da Stefano)" : "") }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
+              el("td", { text: x.atleta + (x.invitato ? " (invitato)" : x.manuale ? " (aggiunto da Stefano)" : "") + (x.offerto ? " · barca offerta" : "") }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
               el("td", {}, [el("span", { class: "badge " + st[0], text: st[1] })]), el("td", { text: x.barca || "" })]);
           }))])]));
     }
@@ -273,6 +274,7 @@
     if (t === "pagate" && !(i.quota > 0 && i.versato >= i.quota)) return false;
     if (t === "verificare" && !daVerificare(i.codice).length) return false;
     if (t === "doppioni" && !codiciDoppi()[i.codice]) return false;
+    if (t === "invitati" && !i.invitato) return false;
     if (FILTRO.gara && !i.gare.some(function (g) { return g.tipo === FILTRO.gara; })) return false;
     if (FILTRO.testo) {
       var q = FILTRO.testo.toLowerCase();
@@ -290,9 +292,13 @@
     f.appendChild(cerca);
     var sel = el("select", { onchange: function () { FILTRO.gara = this.value; elenco(); } }, [el("option", { value: "", text: "Tutte le gare" })].concat(ORDINE_GARE.map(function (g) { return el("option", { value: g, text: GARE[g], selected: FILTRO.gara === g }); })));
     f.appendChild(sel);
+    f.appendChild(el("button", { text: "+ Iscrivi un invitato", title: "Atleti invitati: nessuna mail, anche a iscrizioni chiuse, quota offerta se serve", onclick: function () {
+      var u = (D.impostazioni.pagina_url || "index.html").replace(/\?.*$/, "");
+      window.open(u + "?invito=1&lang=it", "_blank");
+    } }));
     box.appendChild(f);
     var chips = el("div", { class: "filtri" });
-    [["tutte", "Tutte"], ["dapagare", "Da pagare"], ["ricevute", "Ricevuta da controllare"], ["pagate", "Pagate"], ["verificare", "Da verificare"], ["doppioni", "Possibili doppioni"], ["annullate", "Annullate"]].forEach(function (c) {
+    [["tutte", "Tutte"], ["dapagare", "Da pagare"], ["ricevute", "Ricevuta da controllare"], ["pagate", "Pagate"], ["verificare", "Da verificare"], ["doppioni", "Possibili doppioni"], ["invitati", "Invitati"], ["annullate", "Annullate"]].forEach(function (c) {
       chips.appendChild(el("button", { class: "chip" + (FILTRO.tipo === c[0] ? " on" : ""), text: c[1], onclick: function () { FILTRO.tipo = c[0]; vIscrizioni(); } }));
     });
     box.appendChild(chips);
@@ -315,7 +321,9 @@
     var riga = el("div", { class: "riga", onclick: function () { APERTE[i.codice] = !APERTE[i.codice]; box.classList.toggle("aperta"); if (APERTE[i.codice] && !box.querySelector(".dett").childNodes.length) dettaglio(i, box.querySelector(".dett")); } }, [
       el("span", { class: "cod", text: i.codice }),
       el("div", { class: "chi" }, [el("b", { text: i.ref_cognome + " " + i.ref_nome }), el("small", { text: i.societa + (i.nazione && i.nazione !== "ITA" ? " (" + i.nazione + ")" : "") + " · " + gare })]),
-      el("span", { class: "badge " + sp[1], text: sp[0] === "pagata in parte" ? "pagati " + euro(i.versato) + " su " + euro(i.quota) : sp[0] + (sp[0] === "da pagare" ? " " + euro(i.quota) : "") }),
+      i.invitato ? el("span", { class: "badge ok", text: "invitato" + (i.invitato !== "sì" ? " (" + i.invitato + ")" : "") }) : null,
+      i.offerta && i.stato !== "annullata" ? el("span", { class: "badge ok", text: "quota offerta" })
+        : el("span", { class: "badge " + sp[1], text: sp[0] === "pagata in parte" ? "pagati " + euro(i.versato) + " su " + euro(i.quota) : sp[0] + (sp[0] === "da pagare" ? " " + euro(i.quota) : "") }),
       i.ricevute.length && residuo(i) > 0 && i.stato !== "annullata" ? el("span", { class: "badge att", text: i.ricevute.length + " ricevut" + (i.ricevute.length > 1 ? "e" : "a") }) : null,
       ver.length ? el("span", { class: "badge att", text: "da verificare" }) : null,
       DOPPI[i.codice] ? el("span", { class: "badge no", text: "doppione?" }) : null
@@ -388,7 +396,7 @@
         var u = (D.impostazioni.pagina_url || "index.html").replace(/\?.*$/, "");
         window.open(u + "?t=" + encodeURIComponent(i.token) + "&lang=it&org=1", "_blank");
       } }) : null,
-      i.stato !== "annullata" ? el("button", { class: "sec", text: "Invia riepilogo al referente", onclick: function () {
+      i.stato !== "annullata" && !i.invitato ? el("button", { class: "sec", text: "Invia riepilogo al referente", onclick: function () {
         if (!confirm("Inviare a " + i.email + " il riepilogo aggiornato dell'iscrizione " + i.codice + "?")) return;
         op("riepilogo", { codice: i.codice }).then(function () { msg(area2, "Riepilogo inviato a " + i.email + "."); }).catch(function (e) { msg(area2, e.message, "err"); });
       } }) : null,

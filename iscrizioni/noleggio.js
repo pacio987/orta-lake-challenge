@@ -132,7 +132,8 @@
   function cartPersona(r, azioni) {
     return el("div", { class: "postit persona" + (r.stato === "non disponibile" ? " nd" : ""), "data-tipo": "persona", "data-id": r.chiave }, [
       r.pettorale !== "" && r.pettorale != null ? el("span", { class: "pett", text: "#" + r.pettorale }) : null,
-      el("div", { class: "t", text: r.cognome + " " + r.nome }), r.manuale ? el("div", { class: "r lab", text: "aggiunto a mano" }) : null].concat(righePersona(r), [azioni ? el("div", { class: "az" }, azioni) : null]));
+      el("div", { class: "t", text: r.cognome + " " + r.nome }), r.invitato ? el("div", { class: "r lab", text: "invitato" }) : r.manuale ? el("div", { class: "r lab", text: "aggiunto a mano" }) : null,
+      r.offerto ? el("div", { class: "r" }, [el("span", { class: "fascia ok", text: "barca offerta dal Comitato" })]) : null].concat(righePersona(r), [azioni ? el("div", { class: "az" }, azioni) : null]));
   }
   function cartBarca(b, r, azioni) {
     var f = r ? inFascia(r, b) : null, ft = fasciaTesto(b);
@@ -211,6 +212,10 @@
   }
   function pulsantiPersona(r, prima) {
     var l = prima.concat([el("button", { class: "mini", onclick: function () { dlgAtleta(r, null); }, text: "Dati" })]);
+    if (!r.quota_offerta) l.push(el("button", { class: "mini", onclick: function () {
+      var q = (D.impostazioni || {}).quota || 30;
+      if (confirm(r.offerto ? "La barca di " + r.cognome + " " + r.nome + " torna a pagamento (" + q + " €)?" : "Offrire la barca a " + r.cognome + " " + r.nome + "? Il noleggio non costerà nulla (invece di " + q + " €).")) chiama("offri", { richiesta: r.chiave, valore: !r.offerto });
+    }, text: r.offerto ? "A pagamento" : "Offri la barca" }));
     if (r.manuale && r.stato !== "assegnata") l.push(el("button", { class: "mini", onclick: function () {
       if (confirm("Togliere " + r.cognome + " " + r.nome + " dal noleggio?")) chiama("togli", { richiesta: r.chiave });
     }, text: "Togli" }));
@@ -414,10 +419,36 @@
           var r = a.gara === "1x" ? richiestaDi(a) : null;
           var bd = r ? (r.stato === "assegnata" ? el("span", { class: "badge ok", text: "noleggio: " + ((barca(r.barca_id) || {}).nome || "sì") }) : r.stato === "non disponibile" ? el("span", { class: "badge no", text: "noleggio: no" }) : el("span", { class: "badge att", text: "chiede noleggio" }))
             : a.gara === "1x" ? el("button", { class: "mini sec", onclick: function () { dlgAtleta(null, a); }, text: "Aggiungi al noleggio" }) : null;
-          return el("tr", {}, [el("td", { class: "n", text: a.pettorale }), el("td", {}, [a.cognome + " " + a.nome + " (" + (a.sesso === "F" ? "F" : "M") + ")", a.gara !== "1x" && a.equipaggio ? el("div", { class: "lab", text: a.equipaggio + (a.posto ? " · " + (a.posto === "T" ? "timoniere" : "posto " + a.posto) : "") }) : null]),
+          var inv = iscr(a.codice).invitato;
+          return el("tr", {}, [el("td", { class: "n", text: a.pettorale }), el("td", {}, [a.cognome + " " + a.nome + " (" + (a.sesso === "F" ? "F" : "M") + ")", inv ? " " : null, inv ? el("span", { class: "badge ok", text: "invitato" }) : null, a.gara !== "1x" && a.equipaggio ? el("div", { class: "lab", text: a.equipaggio + (a.posto ? " · " + (a.posto === "T" ? "timoniere" : "posto " + a.posto) : "") }) : null]),
             el("td", { text: a.anno }), el("td", { text: catLabel(a.categoria) }), el("td", { text: GARE[a.gara] || a.gara }), el("td", { text: a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : "") }), el("td", {}, [bd])]);
         }))])]),
       vis.length > 400 ? el("p", { class: "lab", text: "Mostro i primi 400: affina la ricerca." }) : null]));
+  }
+
+  // ---------- vista: invitati ----------
+  function apriModulo(token) { window.open("index.html?invito=1&lang=it" + (token ? "&t=" + encodeURIComponent(token) : ""), "_blank"); }
+  function vistaInvitati(v) {
+    var inv = (D.iscrizioni || []).filter(function (i) { return i.invitato; }).sort(function (a, b) { return String(b.creata || "").localeCompare(String(a.creata || "")); });
+    v.appendChild(el("div", { class: "card" }, [
+      el("p", { class: "aiuto", text: "I campioni invitati li iscrivete tu o l'organizzazione: il modulo è quello normale, ma non parte nessuna mail, si può usare anche a iscrizioni chiuse e la quota si può offrire (0 €, barca compresa). Se l'invitato vuole un singolo a noleggio, spunta la casella nel modulo oppure aggiungilo dal tavolo." }),
+      el("div", { class: "riga" }, [el("button", { onclick: function () { apriModulo(""); }, text: "+ Iscrivi un invitato" }), el("span", { class: "spazio" }),
+        el("button", { class: "sec", onclick: aggiorna, text: "Aggiorna" })]),
+      el("p", { class: "lab", text: "Il modulo si apre in un'altra scheda: quando torni qui, l'elenco si aggiorna da solo." })]));
+    if (!inv.length) { v.appendChild(el("div", { class: "card" }, [el("div", { class: "vuoto", text: "Ancora nessun invitato." })])); return; }
+    inv.forEach(function (i) {
+      var at = (D.atleti || []).filter(function (a) { return a.codice === i.codice; }), per = {};
+      at.forEach(function (a) { var k = a.gara + "|" + (a.gara === "1x" || a.gara === "1000" ? a.cognome + a.nome : a.equipaggio); (per[k] = per[k] || []).push(a); });
+      v.appendChild(el("div", { class: "card invit" }, [
+        el("h3", {}, [el("span", { text: i.codice + " · " + i.ref }), i.offerta ? el("span", { class: "badge ok", text: "quota offerta" }) : el("span", { class: "badge " + (i.versato >= i.quota && i.quota > 0 ? "ok" : "att"), text: i.versato >= i.quota && i.quota > 0 ? "pagata" : "da versare " + Math.max(0, i.quota - i.versato) + " €" })]),
+        el("div", { class: "lab", text: i.societa + (i.nazione && i.nazione !== "ITA" ? " (" + i.nazione + ")" : "") + " · iscritto da " + i.invitato + (i.invitato_il ? " il " + data(i.invitato_il) : "") }),
+        el("ul", {}, Object.keys(per).map(function (k) {
+          var l = per[k], a = l[0], r = a.gara === "1x" ? richiestaDi(a) : null;
+          return el("li", {}, [(GARE[a.gara] || a.gara) + " – " + catLabel(a.categoria) + ": ", a.gara === "8" || a.gara === "pr3" ? (a.equipaggio ? "«" + a.equipaggio + "» " : "") + l.length + " atleti" : a.cognome + " " + a.nome,
+            r ? " · " + (r.stato === "assegnata" ? "barca " + ((barca(r.barca_id) || {}).nome || "") : r.stato === "non disponibile" ? "nessuna barca" : "chiede un singolo") : ""]);
+        })),
+        el("div", { class: "riga", style: "margin-top:8px" }, [el("button", { class: "sec mini", onclick: function () { apriModulo(i.token); }, text: "Correggi nel modulo" })])]));
+    });
   }
 
   // ---------- disegno e accesso ----------
@@ -425,7 +456,7 @@
     if (!D) return;
     $("#sub").textContent = ((D.impostazioni || {}).titolo || "Orta Lake Challenge");
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === VISTA); });
-    ["tavolo", "iscritti"].forEach(function (t) { var s = $("#v-" + t); s.hidden = t !== VISTA; if (t === VISTA) { s.innerHTML = ""; (t === "tavolo" ? vistaTavolo : vistaIscritti)(s); } });
+    ["tavolo", "iscritti", "invitati"].forEach(function (t) { var s = $("#v-" + t); s.hidden = t !== VISTA; if (t === VISTA) { s.innerHTML = ""; ({ tavolo: vistaTavolo, iscritti: vistaIscritti, invitati: vistaInvitati })[t](s); } });
     if (VISTA === "tavolo") evidenzia();
   }
   function aggiorna() {
@@ -445,7 +476,7 @@
       var m = String(e.message).replace(/^Error:\s*/, "");
       if (/Password|tentativi/i.test(m)) {
         KEY = null; D = null; MODO = ""; if (!daPortale) scrivi(K_PW, null); scrivi(K_DATI, null);
-        $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#v-tavolo").hidden = true; $("#v-iscritti").hidden = true;
+        $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#v-tavolo").hidden = true; $("#v-iscritti").hidden = true; $("#v-invitati").hidden = true;
         $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: m }));
       } else if (D) { AVVISO = { tipo: "err", testo: "Nessuna connessione: vedi i dati dell'ultima apertura e non puoi salvare." }; disegna(); }
       else { $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: "Non riesco a collegarmi al Foglio: riprova tra poco." })); }

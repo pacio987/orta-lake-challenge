@@ -6,6 +6,8 @@
   // In produzione: incollare qui l'indirizzo della web app (oppure lasciarlo in config.js come window.OLC_API)
   var API = window.OLC_API || "";
   var CFG = null, LANG = "it", EDIT = null, CREATED = null, ORG = null;
+  // invitati: iscrizione fatta a mano dall'organizzazione o da Stefano (?invito=1); per loro la quota si può offrire
+  function invitoMode() { return !!(ORG && (ORG.invito || (EDIT && EDIT.invitato))); }
   var S = { ref: { cognome: "", nome: "", email: "", telefono: "", club: club0() }, entries: [], decl: {}, ricevute: [] };
   var uid = 0;
   var BOZZA = null, BASE = "", BOZZA_T = null, BOZZA_OFF = false;
@@ -132,8 +134,9 @@
   }
   function validate() {
     ERR = {}; var r = S.ref;
-    ["cognome", "nome", "telefono"].forEach(function (k) { if (!r[k].trim()) ERR["ref." + k] = T("err_req"); });
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email.trim())) ERR["ref.email"] = T("err_email");
+    var libero = invitoMode();   // per gli invitati mail e telefono del contatto sono facoltativi
+    ["cognome", "nome"].concat(libero ? [] : ["telefono"]).forEach(function (k) { if (!r[k].trim()) ERR["ref." + k] = T("err_req"); });
+    if (!(libero && !r.email.trim()) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email.trim())) ERR["ref.email"] = T("err_email");
     if (r.club.tipo === "ITA" && !r.club.nome.trim()) ERR["ref.club"] = T("err_req");
     if (r.club.tipo === "EST" && (!r.club.nome.trim() || !r.club.nazione)) ERR["ref.club"] = T("err_req");
     if (!S.entries.length) ERR["entries"] = T("err_none");
@@ -340,7 +343,7 @@
       }
       if (race === "1x") {
         b.appendChild(el("hr", { class: "sep" }));
-        var mailNol = CFG.email_noleggio || "stebasa@gmail.com", aperto = new Date().toISOString().slice(0, 10) <= dataNoleggio();
+        var mailNol = CFG.email_noleggio || "stebasa@gmail.com", aperto = !!ORG || new Date().toISOString().slice(0, 10) <= dataNoleggio();
         if (aperto || a.noleggio) {
           b.appendChild(el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: a.noleggio, onchange: function () { a.noleggio = this.checked; renderEntries(); } }), T("rent_req", { q: quotaNol() })]));
           if (a.noleggio) {
@@ -420,6 +423,7 @@
       }
     });
     var f = fees(), sum = $("#summary"); sum.innerHTML = "";
+    if (S.offerta && invitoMode() && f.lines.length) { f.lines.push({ label: "Offerta dal Comitato organizzatore", amount: -f.total }); f.total = 0; }
     if (!f.lines.length) { sum.appendChild(el("p", { class: "muted", text: T("entries_hint") })); }
     else {
       var tb = el("table", { class: "sum" });
@@ -442,7 +446,7 @@
       el("a", { class: "satispay", href: p.satispay, target: "_blank", rel: "noopener", text: T("satispay_btn") }),
       el("small", { text: T("satispay_note", { c: causale }) }));
     box.push(el("small", { class: "paynote", text: T("pay_note") }));
-    $("#pay").appendChild(el("div", { class: "paybox" }, box));
+    if (!(S.offerta && invitoMode())) $("#pay").appendChild(el("div", { class: "paybox" }, box));
     renderDecl();
     salvaBozza();
   }
@@ -472,7 +476,12 @@
     if (BOZZA) ban.appendChild(el("div", { class: "banner warn bozza" }, [el("span", { text: T(EDIT ? "draft_found_edit" : "draft_found", { d: dataOra(BOZZA.salvata) }) + " " }),
       el("button", { type: "button", class: "lnk", text: T("draft_resume"), onclick: riprendiBozza }), " · ",
       el("button", { type: "button", class: "lnk", text: T("draft_discard"), onclick: scartaBozza })]));
-    if (ORG && EDIT) ban.appendChild(el("div", { class: "banner warn" }, [
+    if (invitoMode()) ban.appendChild(el("div", { class: "banner warn" }, [
+      el("b", { text: EDIT ? "Iscrizione di un atleta invitato" + (EDIT.invitato && EDIT.invitato.da ? " (iscritto da " + EDIT.invitato.da + "). " : ". ") : "Nuova iscrizione di un atleta invitato (da " + ORG.nome + "). " }),
+      "Nessuna mail all'atleta né al contatto; si può salvare anche a iscrizioni chiuse. Mail e telefono del contatto sono facoltativi.",
+      el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: !!S.offerta, onchange: function () { S.offerta = this.checked; refresh(); } }),
+        "Quota offerta dal Comitato organizzatore (0 €, compresa l'eventuale barca a noleggio)"])]));
+    else if (ORG && EDIT) ban.appendChild(el("div", { class: "banner warn" }, [
       el("b", { text: "Modalità organizzatore. " }), "Le modifiche vengono registrate come fatte dall'organizzazione e si possono salvare anche dopo la chiusura delle iscrizioni.",
       el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: ORG.mail, onchange: function () { ORG.mail = this.checked; } }), "Invia la mail di conferma al referente"])]));
     $("#intro").textContent = T("intro"); $("#official").textContent = T("official_note");
@@ -543,7 +552,7 @@
         nol_scarpe: a.noleggio ? a.nol_scarpe : "", nol_misura: a.noleggio ? String(a.nol_misura || "").trim().slice(0, 10) : "", nol_pref: a.noleggio ? String(a.nol_pref || "").trim().slice(0, 200) : "" };
     }
     return {
-      lingua: LANG, token: EDIT ? EDIT.token : "",
+      lingua: LANG, token: EDIT ? EDIT.token : "", offerta: invitoMode() && !!S.offerta,
       referente: { cognome: S.ref.cognome.trim(), nome: S.ref.nome.trim(), email: S.ref.email.trim(), telefono: S.ref.telefono.trim(),
         societa: S.ref.club.nome, cod_societa: S.ref.club.codice, nazione: S.ref.club.tipo === "ITA" ? "ITA" : S.ref.club.nazione },
       gare: S.entries.map(function (e) {
@@ -571,7 +580,8 @@
     }
     btn.disabled = true; btn.textContent = T("sending");
     var corpo = { azione: EDIT ? "modifica" : "nuova", dati: data };
-    if (ORG && EDIT) { corpo.chiave = ORG.key; corpo.nomail = !ORG.mail; }
+    if (ORG && EDIT) { corpo.chiave = ORG.key; corpo.nomail = !ORG.mail; corpo.nome = ORG.nome || ""; }
+    else if (ORG && ORG.invito) { corpo.chiave = ORG.key; corpo.invito = true; corpo.nome = ORG.nome || ""; }
     fetch(API, { method: "POST", body: JSON.stringify(corpo) })
       .then(function (r) { return r.json(); })
       .then(function (res) {
@@ -583,6 +593,14 @@
           msg.appendChild(el("div", { class: "banner ok", text: T("ok_edit") })); return;
         }
         BOZZA_OFF = true;
+        if (ORG && ORG.invito) {
+          document.querySelector("main").innerHTML = "";
+          document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: "Invitato iscritto" }),
+            el("p", { text: "Codice iscrizione " + res.codice + (S.offerta ? ", quota offerta dal Comitato." : ", quota da versare " + euro(res.quota) + ".") + " Nessuna mail inviata." }),
+            el("p", {}, [el("button", { type: "button", text: "Iscrivi un altro invitato", onclick: function () { location.href = location.pathname + "?invito=1&lang=it"; } }), " ",
+              el("button", { type: "button", class: "lnk", text: "Correggi questa iscrizione", onclick: function () { location.href = location.pathname + "?invito=1&lang=it&t=" + encodeURIComponent(res.token); } })])]));
+          window.scrollTo(0, 0); return;
+        }
         document.querySelector("main").innerHTML = "";
         document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("ok_title") }), el("p", { text: T("ok_text", { c: res.codice, e: data.referente.email }) })]));
         window.scrollTo(0, 0);
@@ -612,6 +630,7 @@
       if (!res.ok) return;
       EDIT = { token: token, codice: res.codice, versato: res.versato || 0, ricevute: res.ricevute || [], modificata: res.modificata || "" }; CREATED = res.creata;
       var d = res.dati; LANG = d.lingua || LANG;
+      if (d.invitato) { EDIT.invitato = d.invitato; S.offerta = !!d.offerta; }
       S.ref = { cognome: d.referente.cognome, nome: d.referente.nome, email: d.referente.email, telefono: d.referente.telefono,
         club: { tipo: d.referente.nazione === "ITA" ? "ITA" : "EST", codice: d.referente.cod_societa, nome: d.referente.societa, nazione: d.referente.nazione } };
       S.decl = d.dichiarazioni || {};
@@ -629,12 +648,25 @@
   }
 
   // ---------- avvio ----------
+  function tok0(q) { return !!q.get("t"); }
   function start() {
     var saved = null; try { saved = localStorage.getItem("olc_lang"); } catch (e) {}
     var nav = (navigator.language || "it").slice(0, 2).toLowerCase();
     LANG = saved || (I18N[nav] ? nav : "en");
     var q = new URLSearchParams(location.search); if (q.get("lang") && I18N[q.get("lang")]) LANG = q.get("lang");
-    if (q.get("org") === "1") { var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {} if (k) ORG = { key: k, mail: false }; }
+    if (q.get("org") === "1") { var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {} if (k) ORG = { key: k, mail: false, nome: "organizzatore" }; }
+    if (q.get("invito") === "1") {
+      // la password è quella già salvata in questo browser dal portale degli organizzatori o dalla pagina di Stefano
+      var ki = null, nm = "";
+      try {
+        ki = localStorage.getItem("olc_org");
+        if (ki) nm = JSON.parse(localStorage.getItem("olc_nol_nome_org") || "null") || "Patrizio";
+        else { ki = JSON.parse(localStorage.getItem("olc_nol") || "null"); nm = JSON.parse(localStorage.getItem("olc_nol_nome") || "null") || "Stefano"; }
+      } catch (e) {}
+      if (!q.get("lang")) LANG = "it";
+      if (!ki) { setTimeout(function () { var m = document.querySelector("main"); m.innerHTML = ""; m.appendChild(el("section", { class: "card" }, [el("h2", { text: "Iscrizione degli invitati" }), el("p", { text: "Apri questa pagina dal portale degli organizzatori o dalla pagina di Stefano, dopo essere entrato con la password." })])); }, 0); return; }
+      ORG = { key: ki, mail: false, invito: !tok0(q), nome: nm };
+    }
     // La configurazione (date, quote, elenchi di società e nazioni) si salva su questo dispositivo: alla visita successiva
     // la pagina si apre subito con quella e intanto chiede quella aggiornata; se è cambiata, ridisegna (i dati scritti restano).
     var CK = "olc_cfg", tok = q.get("t"), salvata = null;
@@ -653,7 +685,7 @@
       if (!ORG && !closed) BOZZA = leggiBozza(EDIT ? EDIT.modificata : "");
       renderAll();
       var nuova = function () { if (salvata) freshP.then(function (c) { if (JSON.stringify(c) !== JSON.stringify(CFG)) aggiornaConfig(c); }).catch(function () {}); };
-      if (closed && !(ORG && EDIT)) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); nuova(); return; }
+      if (closed && !(ORG && (EDIT || ORG.invito))) { document.querySelector("main").innerHTML = ""; document.querySelector("main").appendChild(el("section", { class: "card" }, [el("h2", { text: T("closed") })])); nuova(); return; }
       $("#receipt").addEventListener("change", onReceipt);
       $("#submit").addEventListener("click", submit);
       window.addEventListener("pagehide", function () { if (BOZZA_T) { clearTimeout(BOZZA_T); scriviBozza(); } });
