@@ -76,6 +76,7 @@
   .coppia .postit.barca { margin-left: -14px; margin-top: 16px; z-index: 1; }
   @media (max-width: 520px) { .coppia { padding: 6px; } .coppia .postit { width: calc(50vw - 30px); font-size: .8rem; } .coppia .postit.barca { margin-left: -10px; } .mucchio .postit { width: calc(50vw - 26px); font-size: .82rem; } .mucchio { gap: 10px; } }
   .coppia .spilla { width:16px; height:16px; border-radius:50%; background: #c0392b; box-shadow: inset -2px -2px 3px rgba(0,0,0,.3), 0 2px 3px rgba(0,0,0,.3); position:absolute; top:-6px; left: 50%; }
+  iframe.dentro { width: 100%; border: 0; display: block; min-height: 70vh; background: transparent; }
   .invit { border-left: 4px solid var(--verde); }
   .invit ul { margin: 6px 0 0; padding-left: 20px; font-size:.92rem; }
   .vuoto { color:#6b5d44; font-style: italic; font-size:.9rem; padding: 10px 2px; }
@@ -93,7 +94,7 @@
   td.n { text-align:right; font-variant-numeric: tabular-nums; }
   .scroll { overflow-x:auto; }
   @media print {
-    header, nav, .noprint, #v-tavolo, #v-iscritti, #v-invitati { display:none !important; }
+    header, nav, .noprint, #v-tavolo, #v-iscrizioni, #v-magazzino, #v-premiazione { display:none !important; }
     body { background:#fff; } main { padding:0; } #stampa { display:block !important; }
     #stampa table { font-size: 11pt; } #stampa h1 { font-size: 15pt; }
   }
@@ -111,9 +112,10 @@
       <button id="esci" hidden>Esci</button>
     </div>
     <nav class="tabs" id="tabs" hidden>
-      <button data-t="tavolo" class="on">Tavolo del noleggio</button>
-      <button data-t="iscritti">Iscritti</button>
-      <button data-t="invitati">Invitati</button>
+      <button data-t="iscrizioni" class="on">Iscrizioni</button>
+      <button data-t="tavolo">Noleggio singoli</button>
+      <button data-t="magazzino">Magazzino</button>
+      <button data-t="premiazione">Premiazione</button>
     </nav>
   </div>
 </header>
@@ -127,13 +129,14 @@
     <button id="entra">Entra</button>
     <div id="login-msg"></div>
   </section>
+  <section id="v-iscrizioni" hidden></section>
   <section id="v-tavolo" hidden></section>
-  <section id="v-iscritti" hidden></section>
-  <section id="v-invitati" hidden></section>
+  <section id="v-magazzino" hidden></section>
+  <section id="v-premiazione" hidden></section>
   <section id="stampa"></section>
 </main>
 <dialog id="dlg"></dialog>
 <script src="config.js"></script>
-<script src="noleggio.js?v=5"></script>
+<script src="noleggio.js?v=6"></script>
 </body>
 </html>

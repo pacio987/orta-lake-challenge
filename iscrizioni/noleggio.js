@@ -10,7 +10,7 @@
   var K_PW = "olc_nol", K_NOME = "olc_nol_nome", K_DATI = "olc_nol_dati", K_NOME_ORG = "olc_nol_nome_org", K_NO_ORG = "olc_nol_no_portale";
   // MODO "org": aperta da chi è già entrato nel portale degli organizzatori sullo stesso browser (stessa password, nessuna richiesta)
   var MODO = "";
-  var KEY = null, NOME = "", D = null, VISTA = "tavolo", SCELTO = null, OCCUPATO = false, AVVISO = null, CERCA = "", GARA_I = "";
+  var KEY = null, NOME = "", D = null, VISTA = leggi("olc_nol_vista", "iscrizioni") || "iscrizioni", SCELTO = null, OCCUPATO = false, AVVISO = null, CERCA = "", GARA_I = "";
 
   // ---------- utilità ----------
   function $(s) { return document.querySelector(s); }
@@ -397,58 +397,20 @@
     window.print();
   }
 
-  // ---------- vista: iscritti ----------
-  function vistaIscritti(v) {
-    var tutti = (D.atleti || []).slice().sort(function (a, b) {
-      return ORDINE_GARE.indexOf(a.gara) - ORDINE_GARE.indexOf(b.gara) || (Number(a.pettorale) || 9999) - (Number(b.pettorale) || 9999) || (a.cognome + a.nome).localeCompare(b.cognome + b.nome, "it");
+  // ---------- schede prese da altre pagine ----------
+  // Iscrizioni è la scheda del portale; Magazzino e Premiazione quelle della Segreteria. Si aprono qui dentro, una volta sola,
+  // e usano la password già salvata in questo browser (quella di Stefano o del portale).
+  var DENTRO = { iscrizioni: "gestione.html?incorpora=iscrizioni", magazzino: "segreteria.html?incorpora=magazzino", premiazione: "segreteria.html?incorpora=premiazione" };
+  function vistaDentro(v, t) {
+    if (v.querySelector("iframe")) return;
+    var f = el("iframe", { class: "dentro", src: DENTRO[t], title: t });
+    f.addEventListener("load", function () {
+      try {
+        var doc = f.contentDocument, alt = function () { f.style.height = Math.max(doc.documentElement.scrollHeight, window.innerHeight * 0.7) + "px"; };
+        alt(); new ResizeObserver(alt).observe(doc.body);
+      } catch (e) {}
     });
-    var q = norm(CERCA), vis = tutti.filter(function (a) {
-      if (GARA_I && a.gara !== GARA_I) return false;
-      return !q || norm([a.cognome, a.nome, a.societa, a.equipaggio, a.pettorale, a.nazione].join(" ")).indexOf(q) >= 0;
-    });
-    var nIsc = (D.iscrizioni || []).length, per = {}; tutti.forEach(function (a) { per[a.gara] = (per[a.gara] || 0) + 1; });
-    v.appendChild(el("div", { class: "grid" }, [tile("Iscrizioni", nIsc), tile("Atleti", tutti.length)].concat(ORDINE_GARE.filter(function (g) { return per[g]; }).map(function (g) { return tile(GARE[g], per[g]); }))));
-    var cerca = el("input", { type: "search", placeholder: "Cerca per cognome, società, equipaggio o pettorale", value: CERCA });
-    cerca.addEventListener("input", function () { CERCA = cerca.value; var p = cerca.selectionStart; disegna(); var n = document.querySelector("#v-iscritti input[type=search]"); if (n) { n.focus(); n.setSelectionRange(p, p); } });
-    var sel = el("select", { onchange: function () { GARA_I = this.value; disegna(); } }, [el("option", { value: "", text: "Tutte le gare" })].concat(ORDINE_GARE.map(function (g) { return el("option", { value: g, selected: GARA_I === g, text: GARE[g] }); })));
-    v.appendChild(el("div", { class: "card" }, [el("div", { class: "riga" }, [el("div", { style: "flex:1;min-width:220px" }, [cerca]), sel]),
-      el("div", { class: "lab", style: "margin-top:6px", text: vis.length + " su " + tutti.length }),
-      el("div", { class: "scroll" }, [el("table", {}, [
-        el("thead", {}, [el("tr", {}, ["Pett.", "Atleta", "Anno", "Cat.", "Gara", "Società", ""].map(function (h) { return el("th", { text: h }); }))]),
-        el("tbody", {}, vis.slice(0, 400).map(function (a) {
-          var r = a.gara === "1x" ? richiestaDi(a) : null;
-          var bd = r ? (r.stato === "assegnata" ? el("span", { class: "badge ok", text: "noleggio: " + ((barca(r.barca_id) || {}).nome || "sì") }) : r.stato === "non disponibile" ? el("span", { class: "badge no", text: "noleggio: no" }) : el("span", { class: "badge att", text: "chiede noleggio" }))
-            : a.gara === "1x" ? el("button", { class: "mini sec", onclick: function () { dlgAtleta(null, a); }, text: "Aggiungi al noleggio" }) : null;
-          var inv = iscr(a.codice).invitato;
-          return el("tr", {}, [el("td", { class: "n", text: a.pettorale }), el("td", {}, [a.cognome + " " + a.nome + " (" + (a.sesso === "F" ? "F" : "M") + ")", inv ? " " : null, inv ? el("span", { class: "badge ok", text: "invitato" }) : null, a.gara !== "1x" && a.equipaggio ? el("div", { class: "lab", text: a.equipaggio + (a.posto ? " · " + (a.posto === "T" ? "timoniere" : "posto " + a.posto) : "") }) : null]),
-            el("td", { text: a.anno }), el("td", { text: catLabel(a.categoria) }), el("td", { text: GARE[a.gara] || a.gara }), el("td", { text: a.societa + (a.nazione && a.nazione !== "ITA" ? " (" + a.nazione + ")" : "") }), el("td", {}, [bd])]);
-        }))])]),
-      vis.length > 400 ? el("p", { class: "lab", text: "Mostro i primi 400: affina la ricerca." }) : null]));
-  }
-
-  // ---------- vista: invitati ----------
-  function apriModulo(token) { window.open("index.html?invito=1&lang=it" + (token ? "&t=" + encodeURIComponent(token) : ""), "_blank"); }
-  function vistaInvitati(v) {
-    var inv = (D.iscrizioni || []).filter(function (i) { return i.invitato; }).sort(function (a, b) { return String(b.creata || "").localeCompare(String(a.creata || "")); });
-    v.appendChild(el("div", { class: "card" }, [
-      el("p", { class: "aiuto", text: "I campioni invitati li iscrivete tu o l'organizzazione: il modulo è quello normale, ma non parte nessuna mail, si può usare anche a iscrizioni chiuse e la quota si può offrire (0 €, barca compresa). Se l'invitato vuole un singolo a noleggio, spunta la casella nel modulo oppure aggiungilo dal tavolo." }),
-      el("div", { class: "riga" }, [el("button", { onclick: function () { apriModulo(""); }, text: "+ Iscrivi un invitato" }), el("span", { class: "spazio" }),
-        el("button", { class: "sec", onclick: aggiorna, text: "Aggiorna" })]),
-      el("p", { class: "lab", text: "Il modulo si apre in un'altra scheda: quando torni qui, l'elenco si aggiorna da solo." })]));
-    if (!inv.length) { v.appendChild(el("div", { class: "card" }, [el("div", { class: "vuoto", text: "Ancora nessun invitato." })])); return; }
-    inv.forEach(function (i) {
-      var at = (D.atleti || []).filter(function (a) { return a.codice === i.codice; }), per = {};
-      at.forEach(function (a) { var k = a.gara + "|" + (a.gara === "1x" || a.gara === "1000" ? a.cognome + a.nome : a.equipaggio); (per[k] = per[k] || []).push(a); });
-      v.appendChild(el("div", { class: "card invit" }, [
-        el("h3", {}, [el("span", { text: i.codice + " · " + i.ref }), i.offerta ? el("span", { class: "badge ok", text: "quota offerta" }) : el("span", { class: "badge " + (i.versato >= i.quota && i.quota > 0 ? "ok" : "att"), text: i.versato >= i.quota && i.quota > 0 ? "pagata" : "da versare " + Math.max(0, i.quota - i.versato) + " €" })]),
-        el("div", { class: "lab", text: i.societa + (i.nazione && i.nazione !== "ITA" ? " (" + i.nazione + ")" : "") + " · iscritto da " + i.invitato + (i.invitato_il ? " il " + data(i.invitato_il) : "") }),
-        el("ul", {}, Object.keys(per).map(function (k) {
-          var l = per[k], a = l[0], r = a.gara === "1x" ? richiestaDi(a) : null;
-          return el("li", {}, [(GARE[a.gara] || a.gara) + " – " + catLabel(a.categoria) + ": ", a.gara === "8" || a.gara === "pr3" ? (a.equipaggio ? "«" + a.equipaggio + "» " : "") + l.length + " atleti" : a.cognome + " " + a.nome,
-            r ? " · " + (r.stato === "assegnata" ? "barca " + ((barca(r.barca_id) || {}).nome || "") : r.stato === "non disponibile" ? "nessuna barca" : "chiede un singolo") : ""]);
-        })),
-        el("div", { class: "riga", style: "margin-top:8px" }, [el("button", { class: "sec mini", onclick: function () { apriModulo(i.token); }, text: "Correggi nel modulo" })])]));
-    });
+    v.appendChild(f);
   }
 
   // ---------- disegno e accesso ----------
@@ -456,7 +418,11 @@
     if (!D) return;
     $("#sub").textContent = ((D.impostazioni || {}).titolo || "Orta Lake Challenge");
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === VISTA); });
-    ["tavolo", "iscritti", "invitati"].forEach(function (t) { var s = $("#v-" + t); s.hidden = t !== VISTA; if (t === VISTA) { s.innerHTML = ""; ({ tavolo: vistaTavolo, iscritti: vistaIscritti, invitati: vistaInvitati })[t](s); } });
+    ["iscrizioni", "tavolo", "magazzino", "premiazione"].forEach(function (t) {
+      var s = $("#v-" + t); s.hidden = t !== VISTA;
+      if (t !== VISTA) return;
+      if (t === "tavolo") { s.innerHTML = ""; vistaTavolo(s); } else vistaDentro(s, t);
+    });
     if (VISTA === "tavolo") evidenzia();
   }
   function aggiorna() {
@@ -476,7 +442,7 @@
       var m = String(e.message).replace(/^Error:\s*/, "");
       if (/Password|tentativi/i.test(m)) {
         KEY = null; D = null; MODO = ""; if (!daPortale) scrivi(K_PW, null); scrivi(K_DATI, null);
-        $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#v-tavolo").hidden = true; $("#v-iscritti").hidden = true; $("#v-invitati").hidden = true;
+        $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; ["iscrizioni", "tavolo", "magazzino", "premiazione"].forEach(function (t) { $("#v-" + t).hidden = true; });
         $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: m }));
       } else if (D) { AVVISO = { tipo: "err", testo: "Nessuna connessione: vedi i dati dell'ultima apertura e non puoi salvare." }; disegna(); }
       else { $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: "Non riesco a collegarmi al Foglio: riprova tra poco." })); }
@@ -485,7 +451,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (!API) { $("#login-msg").appendChild(el("div", { class: "msg err", text: "Manca l'indirizzo dello script (config.js)." })); return; }
     $("#nome").value = leggi(K_NOME, "") || "Stefano";
-    document.querySelectorAll("#tabs button").forEach(function (b) { b.addEventListener("click", function () { VISTA = b.dataset.t; SCELTO = null; disegna(); }); });
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.addEventListener("click", function () { VISTA = b.dataset.t; scrivi("olc_nol_vista", VISTA); SCELTO = null; disegna(); }); });
     $("#entra").addEventListener("click", function () {
       var n = $("#nome").value.trim(), p = $("#pw").value;
       if (!n) { alert("Scrivi il tuo nome."); return; }

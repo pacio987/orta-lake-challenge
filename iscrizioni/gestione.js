@@ -3,7 +3,10 @@
 (function () {
   "use strict";
   var API = window.OLC_API || "";
-  var KEY = null, D = null, VISTA = "cruscotto", APERTE = {}, FILTRO = { testo: "", tipo: "tutte", gara: "" }, GARA_P = "1x", PETT_MOD = {}, BLOC_MOD = {};
+  // INCORPORA: la pagina dentro un'altra (pagina del Presidente) mostra una sola scheda, senza intestazione.
+  // SOLA: Stefano, con la password del noleggio: vede le iscrizioni ma non le cambia
+  var INCORPORA = new URLSearchParams(location.search).get("incorpora") || "", SOLA = false;
+  var KEY = null, D = null, VISTA = INCORPORA || "cruscotto", APERTE = {}, FILTRO = { testo: "", tipo: "tutte", gara: "" }, GARA_P = "1x", PETT_MOD = {}, BLOC_MOD = {};
 
   var GARE = { "1x": "Singoli 6000 m", "8": "Otto 6000 m", "1000": "Giovanili 1000 m", "pr3": "PR3ii 1000 m" };
   var ORDINE_GARE = ["1x", "8", "1000", "pr3"];
@@ -133,6 +136,8 @@
 
   // ---------- ultima versione salvata su questo dispositivo: si mostra subito, poi si aggiorna ----------
   var CK = "olc_org_dati";
+  function chiaveSalva(pw) { if (!SOLA) try { localStorage.setItem("olc_org", pw); } catch (e) {} }
+  function chiaveTogli() { if (!SOLA) try { localStorage.removeItem("olc_org"); } catch (e) {} }
   function cacheLeggi() { try { var x = JSON.parse(localStorage.getItem(CK) || "null"); return x && x.api === API && Date.now() - x.t < 30 * 864e5 ? x.d : null; } catch (e) { return null; } }
   function cacheScrivi(d) { try { localStorage.setItem(CK, JSON.stringify({ t: Date.now(), api: API, d: d })); } catch (e) { try { localStorage.removeItem(CK); } catch (x) {} } }
   function cacheTogli() { try { localStorage.removeItem(CK); } catch (e) {} }
@@ -144,6 +149,7 @@
   }
   function apriPortale() {
     $("#login").hidden = true; $("#tabs").hidden = false; $("#esci").hidden = false; $("#aggiorna").hidden = false;
+    if (!SOLA) { $("#vai-seg").hidden = false; $("#vai-pres").hidden = false; }
     $("#sub").textContent = D.impostazioni.titolo + " · dati aggiornati alle " + dataOra(D.adesso);
     mostra(VISTA);
   }
@@ -156,11 +162,11 @@
     if (c) { try { D = c; apriPortale(); attesa(true); } catch (e) { D = null; attesa(false); } }
     return op("dati").then(function (r) {
       D = r; cacheScrivi(r); attesa(false);
-      try { localStorage.setItem("olc_org", pw); } catch (e) {}
+      chiaveSalva(pw); SOLA = SOLA || !!r.sola_lettura;
       apriPortale();
     }).catch(function (e) {
       attesa(false);
-      KEY = null; D = null; cacheTogli(); try { localStorage.removeItem("olc_org"); } catch (x) {}
+      KEY = null; D = null; cacheTogli(); chiaveTogli();
       $("#tabs").hidden = true; $("#esci").hidden = true; $("#aggiorna").hidden = true;
       document.querySelectorAll("main > [id^='v-']").forEach(function (v) { v.hidden = true; v.innerHTML = ""; });
       $("#login").hidden = false;
@@ -204,16 +210,18 @@
     scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
     var dop = doppioni();
     var sg = D.segreteria || { pacchi: [], cauzioni: [] };
+    var linkSeg = el("a", { href: "segreteria.html", target: "_blank", rel: "noopener", text: "Apri la Segreteria", onclick: function (e) { e.stopPropagation(); } });
+    if (!(sg.pacchi.length || sg.cauzioni.length)) scheda("Segreteria dei volontari", "–", [el("div", { class: "lab", text: "ancora nessun pacco o cauzione registrati" }), linkSeg]);
     if (sg.pacchi.length || sg.cauzioni.length) {
       var cons = sg.pacchi.filter(function (x) { return x.consegnato; }).length, busta = 0, aperte = 0, campo = 0;
       sg.cauzioni.forEach(function (x) { if (x.lasciati != null) { busta += x.lasciati; if (!x.restituita) aperte++; } });
       (D.movimenti || []).forEach(function (m) { if (/^campo/.test(m.fonte || "")) campo += m.importo; });
-      scheda("Segreteria", cons + " pacchi", [el("div", { class: "lab", text: "consegnati · cauzioni in busta " + euro(busta) + " (" + aperte + " da restituire) · incassi al campo " + euro(campo) })]);
+      scheda("Segreteria", cons + " pacchi", [el("div", { class: "lab", text: "consegnati · cauzioni in busta " + euro(busta) + " (" + aperte + " da restituire) · incassi al campo " + euro(campo) }), linkSeg]);
     }
     var nl = D.noleggio || { richieste: 0, elenco: [] };
     scheda("Singoli a noleggio", nl.richieste ? nl.assegnate + " su " + nl.richieste : "0", [el("div", { class: "lab", text: nl.richieste
       ? "con la barca · " + nl.attesa + " da abbinare · " + nl.non_disponibili + " non disponibili · " + nl.barche + " barche in elenco"
-      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "basa.html", target: "_blank", rel: "noopener", text: "Apri il tavolo del noleggio", onclick: function (e) { e.stopPropagation(); } })]);
+      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "basa.html", target: "_blank", rel: "noopener", text: "Apri il noleggio dei singoli", onclick: function (e) { e.stopPropagation(); } })]);
     var med = medaglie();
     scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
@@ -364,6 +372,15 @@
     if (mv.length) {
       dett.appendChild(el("h3", { text: "Movimenti registrati" }));
       dett.appendChild(el("ul", {}, mv.map(function (m) { return el("li", { text: data(m.data) + " · " + euro(m.importo) + " · " + (m.fonte === "satispay" ? "Satispay" : "banca") + " · " + m.descrizione }); })));
+    }
+    if (SOLA) {
+      dett.appendChild(el("h3", { text: "Pagamento" }));
+      dett.appendChild(el("p", { text: i.offerta ? "Quota offerta dal Comitato." : "Quota " + euro(i.quota) + " · ricevuti " + euro(i.versato || 0) + (residuo(i) > 0 ? " · mancano " + euro(residuo(i)) : "") + (i.note ? " · note: " + i.note : "") }));
+      if (i.invitato && i.token && i.stato !== "annullata") dett.appendChild(el("div", { class: "azioni" }, [el("button", { class: "sec", text: "Correggi nel modulo", onclick: function () {
+        var u = (D.impostazioni.pagina_url || "index.html").replace(/\?.*$/, "");
+        window.open(u + "?invito=1&lang=it&t=" + encodeURIComponent(i.token), "_blank");
+      } })]));
+      return;
     }
     dett.appendChild(el("h3", { text: "Pagamento" }));
     var imp = el("input", { type: "number", min: "0", step: "1", value: i.versato || "" });
@@ -632,6 +649,17 @@
     $("#esci").addEventListener("click", esci);
     $("#aggiorna").addEventListener("click", function () { ricarica().catch(function (e) { alert(e.message); }); });
     window.addEventListener("beforeunload", function (e) { if (Object.keys(PETT_MOD).length || Object.keys(BLOC_MOD).length) { e.preventDefault(); e.returnValue = ""; } });
+    if (INCORPORA) {
+      document.body.classList.add("incorporata");
+      // dentro la pagina del Presidente: la password del portale, se c'è, altrimenti quella di Stefano (sola lettura)
+      var ko = null, kn = null; try { ko = localStorage.getItem("olc_org"); kn = JSON.parse(localStorage.getItem("olc_nol") || "null"); } catch (e) {}
+      if (!ko && kn) { SOLA = true; CK = "olc_pres_dati"; }
+      // tornando alla pagina (per esempio dopo aver iscritto un invitato in un'altra scheda) i dati si aggiornano
+      document.addEventListener("visibilitychange", function () { if (KEY && D && document.visibilityState === "visible") ricarica().catch(function () {}); });
+      if (ko || kn) { $("#login").hidden = true; entra(ko || kn, true); }
+      else $("#login-msg").appendChild(el("div", { class: "msg err", text: "Entra prima nella tua pagina con la password." }));
+      return;
+    }
     var k = null; try { k = localStorage.getItem("olc_org"); } catch (e) {}
     if (k) { $("#login").hidden = true; entra(k, true); }
   });

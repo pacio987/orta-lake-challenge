@@ -10,6 +10,16 @@
   var SX = { M: "maschile", F: "femminile", O: "MIX" };
   var PER = { "8": 9, "pr3": 5, "1x": 1, "1000": 1 };
   var K_PW = "olc_seg", K_NOME = "olc_seg_nome", K_DATI = "olc_seg_dati", K_CODA = "olc_seg_coda";
+  // INCORPORA: una sola scheda dentro la pagina del Presidente. ESTERNA: entrati con la password del portale o di Stefano
+  // già salvata in questo browser (nessuna password da scrivere; uscendo dal portale si esce anche da qui)
+  var INCORPORA = new URLSearchParams(location.search).get("incorpora") || "", ESTERNA = false, K_NO_EST = "olc_seg_no_esterna";
+  function chiaveEsterna() {
+    try {
+      var o = localStorage.getItem("olc_org"); if (o) return { k: o, nome: JSON.parse(localStorage.getItem("olc_nol_nome_org") || "null") || "Patrizio" };
+      var n = JSON.parse(localStorage.getItem("olc_nol") || "null"); if (n) return { k: n, nome: JSON.parse(localStorage.getItem("olc_nol_nome") || "null") || "Stefano" };
+    } catch (e) {}
+    return null;
+  }
   var KEY = null, NOME = "", D = null, CODA = [], VISTA = null, GIORNO = null, CERCA = "", GARA_P = "8", inVolo = false, ULTIMO_OK = null, LINEA = true, ERRORI = [];
 
   // ---------- utilità ----------
@@ -431,18 +441,18 @@
     if (!GIORNO) GIORNO = D && D.impostazioni.data_fine === oggi ? "domenica" : "sabato";
     mostra(VISTA || (gara ? "accredito" : "pacchi"));
   }
-  function entra(pw, nome) {
-    KEY = pw; NOME = nome;
+  function entra(pw, nome, esterna) {
+    KEY = pw; NOME = nome; ESTERNA = !!esterna;
     var salvati = leggi(K_DATI, null);
     if (salvati && salvati.api === API && salvati.d) { D = salvati.d; CODA.forEach(applica); apri(); }
     return post({ azione: "segreteria", op: "dati", chiave: pw }).then(function (r) {
       if (!r.ok) throw new Error(r.errore || "Errore");
       D = r; CODA.forEach(applica); salvaDati(); LINEA = true; ULTIMO_OK = new Date();
-      scrivi(K_PW, pw); scrivi(K_NOME, nome);
+      if (!ESTERNA) { scrivi(K_PW, pw); scrivi(K_NOME, nome); }
       apri(); invia();
     }).catch(function (e) {
       if (/Password|tentativi/.test(String(e.message))) {
-        KEY = null; scrivi(K_PW, null); D = null; $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#linea").hidden = true;
+        KEY = null; if (!ESTERNA) scrivi(K_PW, null); D = null; $("#tabs").hidden = true; $("#esci").hidden = true; $("#chi").hidden = true; $("#linea").hidden = true;
         document.querySelectorAll("main > section[id^='v-']").forEach(function (s) { s.hidden = true; s.innerHTML = ""; });
         $("#login").hidden = false; $("#login-msg").innerHTML = ""; $("#login-msg").appendChild(el("div", { class: "msg err", text: String(e.message).replace(/^Error:\s*/, "") }));
       } else if (D) { LINEA = false; disegna(); }
@@ -451,7 +461,8 @@
   }
   function esci(forzato) {
     if (!forzato && CODA.length && !confirm("Ci sono " + CODA.length + " operazioni non ancora inviate. Uscendo restano su questo telefono e partono al prossimo accesso. Uscire?")) return;
-    scrivi(K_PW, null); location.reload();
+    if (ESTERNA) { try { sessionStorage.setItem(K_NO_EST, "1"); } catch (e) {} } else scrivi(K_PW, null);
+    location.reload();
   }
   document.addEventListener("DOMContentLoaded", function () {
     if (!API) { $("#login-msg").appendChild(el("div", { class: "msg err", text: "Manca l'indirizzo dello script (config.js)." })); return; }
@@ -468,8 +479,11 @@
     $("#chi").addEventListener("click", function () { var n = prompt("Il tuo nome:", NOME); if (n && n.trim()) { NOME = n.trim(); scrivi(K_NOME, NOME); $("#chi").textContent = NOME; } });
     window.addEventListener("online", function () { invia(true); });
     setInterval(function () { if (KEY && document.visibilityState === "visible") invia(true); }, 30000);
-    var k = leggi(K_PW, null), n = leggi(K_NOME, "");
+    if (INCORPORA) { document.body.classList.add("incorporata"); VISTA = INCORPORA; }
+    var k = leggi(K_PW, null), n = leggi(K_NOME, ""), est = chiaveEsterna(), no = null;
+    try { no = sessionStorage.getItem(K_NO_EST); } catch (e) {}
     if (k && n) { $("#login").hidden = true; entra(k, n); }
+    else if (est && (!no || INCORPORA)) { $("#login").hidden = true; entra(est.k, n || est.nome, true); }
   });
   window.OLCSegreteria = { _prova: { pacchi: function () { return pacchi(); }, blocchi: blocchi, fabbisogno: function () { return fabbisogno(); }, setD: function (d) { D = d; } } };
 })();
