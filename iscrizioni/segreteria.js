@@ -242,6 +242,14 @@
     c.appendChild(el("div", { class: "box" }, [el("b", { text: "Nel pacco: " }), "pettorali " + pettLista(p) + " (" + p.barche.length + ") · gadget Di-Bi " + p.gadget,
       el("details", {}, [el("summary", { text: "barche e atleti" }), el("ul", { class: "atl" }, p.barche.map(function (b) { return el("li", {}, [el("span", { class: "pett", text: (b.pettorale === "" ? "?" : b.pettorale) + " " }), nomeBarca(b)]); }))])]));
     if (p.barche.some(function (b) { return b.pettorale === "" || b.pettorale == null; })) c.appendChild(el("div", { class: "box att", text: "Attenzione: qualche barca non ha ancora il pettorale. Chiedi all'organizzatore." }));
+    // singoli a noleggio: chi ha la barca dell'organizzazione e quale
+    p.barche.forEach(function (b) {
+      var a = b.atleti[0] || {};
+      if (b.gara !== "1x" || !a.nol) return;
+      var ok = a.nol !== "in attesa" && a.nol !== "non disponibile";
+      c.appendChild(el("div", { class: "box" + (ok ? "" : " att") }, [el("b", { text: "Singolo a noleggio: " }), a.cognome + " " + a.nome + " → ",
+        ok ? el("b", { text: a.nol }) : a.nol === "non disponibile" ? "nessuna barca (non disponibile)" : "barca non ancora assegnata: chiedi a Stefano"]));
+    });
     // pagamenti
     p.iscrizioni.forEach(function (i) {
       var r = residuo(i), riga = el("div", { class: "box" + (r > 0 ? " att" : "") }, [el("b", { text: i.codice }), " · " + i.ref + " · ", r > 0 ? el("span", { class: "badge no", text: "mancano " + euro(r) }) : el("span", { class: "badge ok", text: "quota pagata" })]);

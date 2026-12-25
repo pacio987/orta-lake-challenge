@@ -209,6 +209,10 @@
       (D.movimenti || []).forEach(function (m) { if (/^campo/.test(m.fonte || "")) campo += m.importo; });
       scheda("Segreteria", cons + " pacchi", [el("div", { class: "lab", text: "consegnati · cauzioni in busta " + euro(busta) + " (" + aperte + " da restituire) · incassi al campo " + euro(campo) })]);
     }
+    var nl = D.noleggio || { richieste: 0, elenco: [] };
+    scheda("Singoli a noleggio", nl.richieste ? nl.assegnate + " su " + nl.richieste : "0", [el("div", { class: "lab", text: nl.richieste
+      ? "con la barca · " + nl.attesa + " da abbinare · " + nl.non_disponibili + " non disponibili · " + nl.barche + " barche in elenco"
+      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "noleggio.html", target: "_blank", rel: "noopener", text: "Apri il tavolo del noleggio", onclick: function (e) { e.stopPropagation(); } })]);
     var med = medaglie();
     scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
@@ -227,6 +231,18 @@
       box.appendChild(cd);
     }
 
+    if (nl.elenco && nl.elenco.length) {
+      var STN = { "assegnata": ["ok", "barca assegnata"], "non disponibile": ["no", "non disponibile"] };
+      box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Singoli a noleggio" }),
+        el("p", { class: "lab", text: "Gli abbinamenti li fa Stefano sul tavolo del noleggio. I 30 € entrano nella quota solo con la barca assegnata; la conferma dell'iscrizione aspetta finché la richiesta è in attesa." }),
+        el("table", {}, [el("thead", {}, [el("tr", {}, ["Iscrizione", "Atleta", "Peso / alt.", "Stato", "Barca"].map(function (h) { return el("th", { text: h }); }))]),
+          el("tbody", {}, nl.elenco.slice().sort(function (x, y) { return String(x.atleta).localeCompare(String(y.atleta), "it"); }).map(function (x) {
+            var st = STN[x.stato] || ["att", "in attesa"];
+            return el("tr", {}, [el("td", {}, [el("a", { href: "#", text: x.codice, onclick: function (e) { e.preventDefault(); FILTRO.testo = x.codice; FILTRO.tipo = "tutte"; mostra("iscrizioni"); } })]),
+              el("td", { text: x.atleta }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
+              el("td", {}, [el("span", { class: "badge " + st[0], text: st[1] })]), el("td", { text: x.barca || "" })]);
+          }))])]));
+    }
     var pr = D.promemoria || { date: [] };
     if (pr.date && pr.date.length) box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Promemoria di pagamento automatico" }),
       el("p", {}, [pr.attivo ? "Attivo: parte " : "Non ancora attivo (menu OLC del Foglio > Attiva promemoria di pagamento e calendario). Partirà ",
