@@ -9,7 +9,7 @@
   var CAT = { S2: "Senior", JN: "Under 19", GR: "Under 17", UN: "Universitari", VT: "Master", CD: "Cadetti", AC: "Allievi C", B2: "Allievi B2", B1: "Allievi B1", PR3: "PR3ii" };
   var K_PW = "olc_nol", K_NOME = "olc_nol_nome", K_DATI = "olc_nol_dati", K_NOME_ORG = "olc_nol_nome_org", K_NO_ORG = "olc_nol_no_portale";
   // MODO "org": aperta da chi è già entrato nel portale degli organizzatori sullo stesso browser (stessa password, nessuna richiesta)
-  var MODO = "";
+  var MODO = "", INCORPORA = new URLSearchParams(location.search).get("incorpora") || "";
   var KEY = null, NOME = "", D = null, VISTA = leggi("olc_nol_vista", "iscrizioni") || "iscrizioni", SCELTO = null, OCCUPATO = false, AVVISO = null, CERCA = "", GARA_I = "";
 
   // ---------- utilità ----------
@@ -467,6 +467,12 @@
     document.addEventListener("visibilitychange", function () { if (KEY && document.visibilityState === "visible" && !OCCUPATO && !$("#dlg").open) aggiorna().catch(function () {}); });
     var k = leggi(K_PW, null), n = leggi(K_NOME, ""), org = null, no = null;
     try { org = localStorage.getItem("olc_org"); no = sessionStorage.getItem(K_NO_ORG); } catch (e) {}
+    if (INCORPORA) {
+      // dentro il portale: solo il noleggio dei singoli, con la password del portale
+      document.body.classList.add("incorporata"); VISTA = "tavolo";
+      if (org) { $("#login").hidden = true; entra(org, leggi(K_NOME_ORG, "") || "Patrizio", true); }
+      return;
+    }
     if (k && n) { $("#login").hidden = true; entra(k, n); }
     else if (org && !no) { $("#login").hidden = true; entra(org, leggi(K_NOME_ORG, "") || "Patrizio", true); }
   });

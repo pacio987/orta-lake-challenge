@@ -479,7 +479,8 @@
     $("#chi").addEventListener("click", function () { var n = prompt("Il tuo nome:", NOME); if (n && n.trim()) { NOME = n.trim(); scrivi(K_NOME, NOME); $("#chi").textContent = NOME; } });
     window.addEventListener("online", function () { invia(true); });
     setInterval(function () { if (KEY && document.visibilityState === "visible") invia(true); }, 30000);
-    if (INCORPORA) { document.body.classList.add("incorporata"); VISTA = INCORPORA; }
+    if (INCORPORA === "tutte") document.body.classList.add("incorporata-schede");   // dentro il portale: tutte le schede, senza intestazione
+    else if (INCORPORA) { document.body.classList.add("incorporata"); VISTA = INCORPORA; }
     var k = leggi(K_PW, null), n = leggi(K_NOME, ""), est = chiaveEsterna(), no = null;
     try { no = sessionStorage.getItem(K_NO_EST); } catch (e) {}
     if (k && n) { $("#login").hidden = true; entra(k, n); }

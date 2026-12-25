@@ -179,9 +179,21 @@
   function mostra(v) {
     VISTA = v;
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === v); });
-    ["cruscotto", "iscrizioni", "pagamenti", "pettorali", "risultati", "esporta"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
+    ["cruscotto", "iscrizioni", "pagamenti", "pettorali", "risultati", "esporta", "noleggio", "segreteria"].forEach(function (k) { $("#v-" + k).hidden = k !== v; });
     if (v !== "risultati" && window.OLCRisultati) OLCRisultati.ferma();
+    if (v === "noleggio" || v === "segreteria") { dentro($("#v-" + v), v === "noleggio" ? "basa.html?incorpora=noleggio" : "segreteria.html?incorpora=tutte"); return; }
     ({ cruscotto: vCruscotto, iscrizioni: vIscrizioni, pagamenti: function () { OLCPagamenti.vista($("#v-pagamenti")); }, pettorali: vPettorali, risultati: function () { OLCRisultati.vista($("#v-risultati")); }, esporta: vEsporta })[v]();
+  }
+
+  // Noleggio singoli e Segreteria: le stesse pagine di Stefano e dei volontari, aperte qui dentro una volta sola,
+  // con la password del portale già salvata (l'altezza segue il contenuto)
+  function dentro(v, src) {
+    if (v.querySelector("iframe")) return;
+    var f = el("iframe", { class: "dentro", src: src, title: src });
+    f.addEventListener("load", function () {
+      try { var doc = f.contentDocument, alt = function () { f.style.height = Math.max(doc.documentElement.scrollHeight, window.innerHeight * 0.7) + "px"; }; alt(); new ResizeObserver(alt).observe(doc.body); } catch (e) {}
+    });
+    v.appendChild(f);
   }
 
   // ---------- cruscotto ----------
@@ -210,7 +222,7 @@
     scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
     var dop = doppioni();
     var sg = D.segreteria || { pacchi: [], cauzioni: [] };
-    var linkSeg = el("a", { href: "segreteria.html", target: "_blank", rel: "noopener", text: "Apri la Segreteria", onclick: function (e) { e.stopPropagation(); } });
+    var linkSeg = el("a", { href: "#", text: "Apri la Segreteria", onclick: function (e) { e.preventDefault(); e.stopPropagation(); mostra("segreteria"); } });
     if (!(sg.pacchi.length || sg.cauzioni.length)) scheda("Segreteria dei volontari", "–", [el("div", { class: "lab", text: "ancora nessun pacco o cauzione registrati" }), linkSeg]);
     if (sg.pacchi.length || sg.cauzioni.length) {
       var cons = sg.pacchi.filter(function (x) { return x.consegnato; }).length, busta = 0, aperte = 0, campo = 0;
@@ -221,7 +233,7 @@
     var nl = D.noleggio || { richieste: 0, elenco: [] };
     scheda("Singoli a noleggio", nl.richieste ? nl.assegnate + " su " + nl.richieste : "0", [el("div", { class: "lab", text: nl.richieste
       ? "con la barca · " + nl.attesa + " da abbinare · " + nl.non_disponibili + " non disponibili · " + nl.barche + " barche in elenco"
-      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "basa.html", target: "_blank", rel: "noopener", text: "Apri il noleggio dei singoli", onclick: function (e) { e.stopPropagation(); } })]);
+      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "#", text: "Apri il noleggio dei singoli", onclick: function (e) { e.preventDefault(); e.stopPropagation(); mostra("noleggio"); } })]);
     var med = medaglie();
     scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
