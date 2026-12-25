@@ -221,19 +221,7 @@
     scheda("Da pagare", daPag.length, [el("div", { class: "lab", text: conRic.length + " con ricevuta da controllare" })], function () { FILTRO.tipo = "dapagare"; mostra("iscrizioni"); });
     scheda("Da verificare", Object.keys(ver).length, [el("div", { class: "lab", text: "società, club o tessere da controllare" })], function () { FILTRO.tipo = "verificare"; mostra("iscrizioni"); });
     var dop = doppioni();
-    var sg = D.segreteria || { pacchi: [], cauzioni: [] };
-    var linkSeg = el("a", { href: "#", text: "Apri la Segreteria", onclick: function (e) { e.preventDefault(); e.stopPropagation(); mostra("segreteria"); } });
-    if (!(sg.pacchi.length || sg.cauzioni.length)) scheda("Segreteria dei volontari", "–", [el("div", { class: "lab", text: "ancora nessun pacco o cauzione registrati" }), linkSeg]);
-    if (sg.pacchi.length || sg.cauzioni.length) {
-      var cons = sg.pacchi.filter(function (x) { return x.consegnato; }).length, busta = 0, aperte = 0, campo = 0;
-      sg.cauzioni.forEach(function (x) { if (x.lasciati != null) { busta += x.lasciati; if (!x.restituita) aperte++; } });
-      (D.movimenti || []).forEach(function (m) { if (/^campo/.test(m.fonte || "")) campo += m.importo; });
-      scheda("Segreteria", cons + " pacchi", [el("div", { class: "lab", text: "consegnati · cauzioni in busta " + euro(busta) + " (" + aperte + " da restituire) · incassi al campo " + euro(campo) }), linkSeg]);
-    }
     var nl = D.noleggio || { richieste: 0, elenco: [] };
-    scheda("Singoli a noleggio", nl.richieste ? nl.assegnate + " su " + nl.richieste : "0", [el("div", { class: "lab", text: nl.richieste
-      ? "con la barca · " + nl.attesa + " da abbinare · " + nl.non_disponibili + " non disponibili · " + nl.barche + " barche in elenco"
-      : "nessuna richiesta · " + nl.barche + " barche in elenco" }), el("a", { href: "#", text: "Apri il noleggio dei singoli", onclick: function (e) { e.preventDefault(); e.stopPropagation(); mostra("noleggio"); } })]);
     var med = medaglie();
     scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
