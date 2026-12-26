@@ -243,12 +243,12 @@
     if (nl.elenco && nl.elenco.length) {
       var STN = { "assegnata": ["ok", "barca assegnata"], "non disponibile": ["no", "non disponibile"] };
       box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Singoli a noleggio" }),
-        el("p", { class: "lab", text: "Gli abbinamenti li fa Stefano sul tavolo del noleggio. I 30 € entrano nella quota solo con la barca assegnata; la conferma dell'iscrizione aspetta finché la richiesta è in attesa." }),
-        el("table", {}, [el("thead", {}, [el("tr", {}, ["Iscrizione", "Atleta", "Peso / alt.", "Stato", "Barca"].map(function (h) { return el("th", { text: h }); }))]),
+        el("p", { class: "lab", text: "Gli abbinamenti li fa Stefano sul tavolo del noleggio. Gli 80 € (+40 € con l'allenamento del venerdì) entrano nella quota solo con la barca assegnata; la conferma dell'iscrizione aspetta finché la richiesta è in attesa." }),
+        el("table", {}, [el("thead", {}, [el("tr", {}, ["Iscrizione", "Atleta", "Chiede", "Stato", "Barca"].map(function (h) { return el("th", { text: h }); }))]),
           el("tbody", {}, nl.elenco.slice().sort(function (x, y) { return String(x.atleta).localeCompare(String(y.atleta), "it"); }).map(function (x) {
             var st = STN[x.stato] || ["att", "in attesa"];
             return el("tr", {}, [el("td", {}, [el("a", { href: "#", text: x.codice, onclick: function (e) { e.preventDefault(); FILTRO.testo = x.codice; FILTRO.tipo = "tutte"; mostra("iscrizioni"); } })]),
-              el("td", { text: x.atleta + (x.invitato ? " (invitato)" : x.manuale ? " (aggiunto da Stefano)" : "") + (x.offerto ? " · barca offerta" : "") }), el("td", { text: (x.peso || "?") + " kg / " + (x.altezza || "?") + " cm" }),
+              el("td", { text: x.atleta + (x.invitato ? " (invitato)" : x.manuale ? " (aggiunto da Stefano)" : "") + (x.offerto ? " · barca offerta" : "") }), el("td", { text: [x.cat_barca === "pesi leggeri" ? "Pesi leggeri" : x.cat_barca === "assoluti" ? "Assoluti" : "", x.sesso_barca, x.venerdi ? "+ venerdì" : ""].filter(Boolean).join(" · ") }),
               el("td", {}, [el("span", { class: "badge " + st[0], text: st[1] })]), el("td", { text: x.barca || "" })]);
           }))])]));
     }

@@ -37,11 +37,12 @@
   }
   function club0() { return { tipo: "ITA", codice: "", nome: "", nazione: "" }; }
   function ath0(useRef) { return { cognome: "", nome: "", sesso: "", nascita: "", solo_anno: false, anno: "", tessera: "", stessa_soc: useRef !== false, club: club0(), senior: false, noleggio: false,
-    nol_peso: "", nol_altezza: "", nol_esperienza: "", nol_scarpe: "", nol_misura: "", nol_pref: "" }; }
+    nol_cat: "", nol_sesso: "", nol_venerdi: false }; }
   // valori salvati in italiano (li legge Stefano), etichette nella lingua scelta
-  var NOL_ESP = [["meno di 2 anni", "rent_exp_1"], ["da 2 a 5 anni", "rent_exp_2"], ["più di 5 anni", "rent_exp_3"]];
-  var NOL_SCARPE = [["scarpe della barca", "rent_sh_boat"], ["scarpe proprie da fissare", "rent_sh_own"]];
-  function quotaNol() { return euro(Number(CFG.noleggio_quota) || 30); }
+  var NOL_CAT = [["assoluti", "rent_cat_ass"], ["pesi leggeri", "rent_cat_pl"]];
+  var NOL_SESSO = [["M", "rent_m"], ["F", "rent_f"]];
+  function quotaNol() { return euro(Number(CFG.noleggio_quota) || 80); }
+  function quotaVen() { return euro(Number(CFG.noleggio_venerdi) || 40); }
   function fmtDate(iso) { if (!iso) return ""; var d = iso.slice(0, 10).split("-"); return d[2] + "/" + d[1] + "/" + d[0]; }
   // Termine per chiedere il singolo a noleggio: dal Foglio, altrimenti 15 giorni prima della chiusura (come nel Bando).
   function dataNoleggio() {
@@ -123,12 +124,8 @@
     if (cl.tipo === "ITA" && !/^\d{6}$/.test(a.tessera.trim())) ERR[path + ".tessera"] = T("err_lic");
     if (y && race === "1x") { var c = catFromYear(y); if (!c || CFG.cat_1000.indexOf(c) >= 0) ERR[path + ".nascita"] = ERR[path + ".anno"] = T("err_age_1x"); }
     if (race === "1x" && a.noleggio) {
-      var pe = Number(a.nol_peso), al = Number(a.nol_altezza);
-      if (!String(a.nol_peso).trim()) ERR[path + ".nol_peso"] = T("err_req"); else if (!(pe >= 30 && pe <= 160)) ERR[path + ".nol_peso"] = T("err_rent_num");
-      if (!String(a.nol_altezza).trim()) ERR[path + ".nol_altezza"] = T("err_req"); else if (!(al >= 120 && al <= 230)) ERR[path + ".nol_altezza"] = T("err_rent_num");
-      if (!a.nol_esperienza) ERR[path + ".nol_esperienza"] = T("err_req");
-      if (!a.nol_scarpe) ERR[path + ".nol_scarpe"] = T("err_req");
-      if (a.nol_scarpe === "scarpe della barca" && !String(a.nol_misura).trim()) ERR[path + ".nol_misura"] = T("err_req");
+      if (!a.nol_cat) ERR[path + ".nol_cat"] = T("err_req");
+      if (!a.nol_sesso) ERR[path + ".nol_sesso"] = T("err_req");
     }
     if (y && race === "1000") { var c2 = catFromYear(y); if (CFG.cat_1000.indexOf(c2) < 0) ERR[path + ".nascita"] = ERR[path + ".anno"] = T("err_age_1000"); }
   }
@@ -348,15 +345,14 @@
           b.appendChild(el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: a.noleggio, onchange: function () { a.noleggio = this.checked; renderEntries(); } }), T("rent_req", { q: quotaNol() })]));
           if (a.noleggio) {
             var scelta = function (key, opz, lab) {
-              var s2 = el("select", { onchange: function () { a[key] = this.value; clearErr(path + "." + key); if (key === "nol_scarpe") renderEntries(); else refresh(); } },
+              var s2 = el("select", { onchange: function () { a[key] = this.value; clearErr(path + "." + key); refresh(); } },
                 [el("option", { value: "", text: "—" })].concat(opz.map(function (o) { return el("option", { value: o[0], selected: a[key] === o[0], text: T(o[1]) }); })));
               return field(lab, s2, path + "." + key);
             };
             b.appendChild(el("div", { class: "rentbox" }, [
               el("p", { class: "rentnote", text: T("rent_warn", { q: quotaNol() }) }),
-              el("div", { class: "row2" }, [txt(a, "nol_peso", path + ".nol_peso", T("rent_weight"), "number"), txt(a, "nol_altezza", path + ".nol_altezza", T("rent_height"), "number")]),
-              el("div", { class: "row2" }, [scelta("nol_esperienza", NOL_ESP, T("rent_exp")), scelta("nol_scarpe", NOL_SCARPE, T("rent_shoes"))]),
-              el("div", { class: "row2" }, [txt(a, "nol_misura", path + ".nol_misura", T("rent_size")), txt(a, "nol_pref", path + ".nol_pref", T("rent_pref"))])]));
+              el("div", { class: "row2" }, [scelta("nol_cat", NOL_CAT, T("rent_cat")), scelta("nol_sesso", NOL_SESSO, T("rent_sex"))]),
+              el("label", { class: "chk" }, [el("input", { type: "checkbox", checked: !!a.nol_venerdi, onchange: function () { a.nol_venerdi = this.checked; refresh(); } }), T("rent_fri", { q: quotaVen() })])]));
           } else b.appendChild(el("small", { text: T("rent_until", { d: fmtDate(dataNoleggio()) }) }));
         } else {
           var parti = T("rent_late", { e: "\u0000", d: fmtDate(dataNoleggio()) }).split("\u0000");
@@ -548,8 +544,7 @@
       return { cognome: a.cognome.trim(), nome: a.nome.trim(), sesso: a.sesso, nascita: a.solo_anno ? "" : a.nascita, anno: birthYear(a),
         societa: cl.nome.trim(), cod_societa: cl.tipo === "ITA" ? cl.codice : "", nazione: cl.tipo === "ITA" ? "ITA" : cl.nazione,
         tessera: a.tessera.trim(), senior: !!a.senior, noleggio: !!a.noleggio, minorenne: isMinor(a),
-        nol_peso: a.noleggio ? Number(a.nol_peso) || "" : "", nol_altezza: a.noleggio ? Number(a.nol_altezza) || "" : "", nol_esperienza: a.noleggio ? a.nol_esperienza : "",
-        nol_scarpe: a.noleggio ? a.nol_scarpe : "", nol_misura: a.noleggio ? String(a.nol_misura || "").trim().slice(0, 10) : "", nol_pref: a.noleggio ? String(a.nol_pref || "").trim().slice(0, 200) : "" };
+        nol_cat: a.noleggio ? a.nol_cat : "", nol_sesso: a.noleggio ? a.nol_sesso : "", nol_venerdi: !!(a.noleggio && a.nol_venerdi) };
     }
     return {
       lingua: LANG, token: EDIT ? EDIT.token : "", offerta: invitoMode() && !!S.offerta,
@@ -640,8 +635,7 @@
             var same = a.societa === S.ref.club.nome;
             return { cognome: a.cognome, nome: a.nome, sesso: a.sesso, nascita: a.nascita || "", solo_anno: !a.nascita, anno: a.nascita ? "" : String(a.anno || ""),
               tessera: a.tessera || "", stessa_soc: same, club: { tipo: a.nazione === "ITA" ? "ITA" : "EST", codice: a.cod_societa, nome: a.societa, nazione: a.nazione },
-              senior: !!a.senior, noleggio: !!a.noleggio, nol_peso: a.nol_peso || "", nol_altezza: a.nol_altezza || "", nol_esperienza: a.nol_esperienza || "",
-              nol_scarpe: a.nol_scarpe || "", nol_misura: a.nol_misura || "", nol_pref: a.nol_pref || "" };
+              senior: !!a.senior, noleggio: !!a.noleggio, nol_cat: a.nol_cat || "", nol_sesso: a.nol_sesso || "", nol_venerdi: !!a.nol_venerdi };
           }) };
       });
     });
