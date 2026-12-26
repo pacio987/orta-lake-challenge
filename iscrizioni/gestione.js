@@ -74,9 +74,10 @@
     });
     var righe = Object.keys(gruppi).map(function (k) { var x = gruppi[k], p = Math.min(3, x.n); x.oro = p >= 1 ? x.per : 0; x.argento = p >= 2 ? x.per : 0; x.bronzo = p >= 3 ? x.per : 0; return x; })
       .sort(function (a, b) { return ORDINE_GARE.indexOf(a.gara) - ORDINE_GARE.indexOf(b.gara) || ORD_CAT.indexOf(a.categoria) - ORD_CAT.indexOf(b.categoria) || "MFO".indexOf(a.sesso) - "MFO".indexOf(b.sesso); });
-    var tot = { oro: 0, argento: 0, bronzo: 0 };
-    righe.forEach(function (x) { tot.oro += x.oro; tot.argento += x.argento; tot.bronzo += x.bronzo; });
-    return { righe: righe, tot: tot };
+    // tre premiazioni con medaglie diverse: Otto, Singoli 6000 m, Giovani (1000 m) e PR3ii
+    var z = function () { return { oro: 0, argento: 0, bronzo: 0 }; }, tot = z(), otto = z(), singoli = z(), giovani = z();
+    righe.forEach(function (x) { var t2 = x.gara === "8" ? otto : x.gara === "1x" ? singoli : giovani; ["oro", "argento", "bronzo"].forEach(function (k) { tot[k] += x[k]; t2[k] += x[k]; }); });
+    return { righe: righe, tot: tot, otto: otto, singoli: singoli, giovani: giovani };
   }
   function stampaMedaglie() {
     var M = medaglie(), SX = { M: "maschile", F: "femminile", O: "MIX" }, html = "<h1>" + esc(D.impostazioni.titolo) + " – Medaglie per la premiazione</h1>" +
@@ -86,7 +87,10 @@
     M.righe.forEach(function (x) {
       html += "<tr><td>" + esc(GARE[x.gara]) + "</td><td>" + esc(catLabel(x.categoria) + (SX[x.sesso] ? " " + SX[x.sesso] : "")) + "</td><td>" + x.n + "</td><td>" + x.oro + "</td><td>" + x.argento + "</td><td>" + x.bronzo + "</td></tr>";
     });
-    html += "<tr><th colspan='3'>Totale</th><th>" + M.tot.oro + "</th><th>" + M.tot.argento + "</th><th>" + M.tot.bronzo + "</th></tr></table>" +
+    html += "<tr><th colspan='3'>Medaglie «Otto»</th><th>" + M.otto.oro + "</th><th>" + M.otto.argento + "</th><th>" + M.otto.bronzo + "</th></tr>" +
+      "<tr><th colspan='3'>Medaglie «Singoli» (6000 m)</th><th>" + M.singoli.oro + "</th><th>" + M.singoli.argento + "</th><th>" + M.singoli.bronzo + "</th></tr>" +
+      "<tr><th colspan='3'>Medaglie «Giovani e PR3ii» (1000 m)</th><th>" + M.giovani.oro + "</th><th>" + M.giovani.argento + "</th><th>" + M.giovani.bronzo + "</th></tr>" +
+      "<tr><th colspan='3'>Totale</th><th>" + M.tot.oro + "</th><th>" + M.tot.argento + "</th><th>" + M.tot.bronzo + "</th></tr></table>" +
       "<p><b>In tutto " + (M.tot.oro + M.tot.argento + M.tot.bronzo) + " medaglie.</b> Il numero cambia finché arrivano iscrizioni o annullamenti: va rifatto dopo la chiusura.</p>";
     pagina("Medaglie", html);
   }
@@ -223,7 +227,7 @@
     var dop = doppioni();
     var nl = D.noleggio || { richieste: 0, elenco: [] };
     var med = medaglie();
-    scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "I grado " + med.tot.oro + " · II grado " + med.tot.argento + " · III grado " + med.tot.bronzo + " · dettaglio per categoria" })], stampaMedaglie);
+    scheda("Medaglie", med.tot.oro + med.tot.argento + med.tot.bronzo, [el("div", { class: "lab", text: "Otto: " + med.otto.oro + " / " + med.otto.argento + " / " + med.otto.bronzo + " · Singoli: " + med.singoli.oro + " / " + med.singoli.argento + " / " + med.singoli.bronzo + " · Giovani e PR3ii: " + med.giovani.oro + " / " + med.giovani.argento + " / " + med.giovani.bronzo + " (I / II / III grado) · dettaglio per categoria" })], stampaMedaglie);
     scheda("Possibili doppioni", dop.length, [el("div", { class: "lab", text: "stesso atleta due volte nella stessa gara" })], dop.length ? function () { FILTRO.tipo = "doppioni"; mostra("iscrizioni"); } : null);
     box.appendChild(g);
 
