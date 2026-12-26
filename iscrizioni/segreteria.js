@@ -421,7 +421,23 @@
     var stime = ORDINE_GARE.filter(function (g) { return !((D.risultati || {})[g] || []).length; }).map(function (g) { return GARE[g]; });
     box.appendChild(el("div", { class: "card" }, [el("h2", { text: "Pacchi gara" }), el("div", {}, ["Gadget Di-Bi: ", el("b", { text: Object.keys(persone).length }), " (uno per atleta) · pettorali e numeri barca: ", el("b", { text: bb.length })])]));
     var t = el("table", {}, [el("tr", {}, [el("th", { text: "Premio" }), el("th", { class: "n", text: "Servono" }), el("th", { class: "n", text: "Ci sono" }), el("th", { class: "n", text: "Mancano" }), el("th", { class: "n", text: "Consegnati" })])]);
-    (D.premi || []).forEach(function (r) {
+    // raggruppati per premiazione: Otto, Singoli 6000 m, Giovani (1000 m) e PR3ii; dentro ogni gruppo prima le medaglie (I, II, III), poi gli altri premi
+    var GRUPPI = [["8", "Otto"], ["1x", "Singoli 6000 m"], ["giov", "Giovani (1000 m) e PR3ii"], ["altri", "Altri premi"]];
+    function gruppo(r) {
+      var g = String(r.gara || "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+      if (g.length && g.every(function (x) { return x === "8"; })) return "8";
+      if (g.length && g.every(function (x) { return x === "1x"; })) return "1x";
+      if (g.length && g.every(function (x) { return x === "1000" || x === "pr3"; })) return "giov";
+      return "altri";
+    }
+    function grado(r) { var m = String(r.premio).match(/medaglia\s+(I{1,3})\b/i); return m ? m[1].length : 9; }
+    var ordinati = (D.premi || []).map(function (r, i) { return { r: r, g: gruppo(r), i: i }; }).sort(function (a, b) {
+      return GRUPPI.map(function (x) { return x[0]; }).indexOf(a.g) - GRUPPI.map(function (x) { return x[0]; }).indexOf(b.g) || grado(a.r) - grado(b.r) || a.i - b.i;
+    });
+    var gPrima = null;
+    ordinati.forEach(function (o) {
+      var r = o.r;
+      if (o.g !== gPrima) { gPrima = o.g; t.appendChild(el("tr", { class: "sez" }, [el("td", { colspan: "5" }, [el("b", { text: GRUPPI.filter(function (x) { return x[0] === o.g; })[0][1] })])])); }
       var serve = F.tot[r.premio] || 0, disp = r.disponibili === "" || r.disponibili == null ? "" : Number(r.disponibili), manca = disp === "" ? "" : Math.max(0, serve - disp);
       var inp = el("input", { type: "number", min: "0", value: disp === "" ? "" : String(disp), style: "width:80px", id: "disp-" + r.premio.replace(/\W/g, ""), onchange: function () { azione({ tipo: "disponibili", premio: r.premio, valore: this.value === "" ? "" : Number(this.value) }); } });
       t.appendChild(el("tr", {}, [el("td", {}, [r.premio, r.note ? el("div", { class: "lab", text: r.note }) : null]), el("td", { class: "n", text: serve }), el("td", { class: "n" }, [inp]),
