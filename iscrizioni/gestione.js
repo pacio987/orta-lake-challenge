@@ -535,6 +535,7 @@
       (conRis.checked ? OLCRisultati.perMaster() : Promise.resolve(null)).then(function (r) { ris = r; return caricaXLSX(); }).then(function (XLSX) {
         var m = OLCMaster.costruisci(D.atleti, D.codgara, D.ecodici, D.emax, ris);
         var ws = XLSX.utils.aoa_to_sheet([m.colonne].concat(m.righe)), wb = XLSX.utils.book_new();
+        wb.Props = { Author: "Patrizio Andreoli" };
         XLSX.utils.book_append_sheet(wb, ws, OLCMaster.nomeFoglio(imp.data_inizio, imp.data_fine));
         var g = String(imp.data_gara).slice(0, 10).split("-");
         XLSX.writeFile(wb, "Regata_" + g[0].slice(2) + g[1] + g[2] + "_OrtaLakeChallenge.xls", { bookType: "xls" });
@@ -570,13 +571,16 @@
       document.head.appendChild(s);
     });
   }
-  function pagina(titolo, html) {
+  /** firma (facoltativa): riga ripetuta in fondo a ogni foglio stampato */
+  function pagina(titolo, html, firma) {
+    if (firma) html = "<table class='foglio'><tfoot><tr><td>" + esc(firma) + "</td></tr></tfoot><tbody><tr><td>" + html + "</td></tr></tbody></table>";
     var w = window.open("", "_blank");
     if (!w) { alert("Il browser ha bloccato la nuova finestra: consenti i popup per questa pagina."); return; }
     w.document.write("<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><title>" + titolo + "</title><style>" +
       "body{font:11pt/1.35 Arial,sans-serif;margin:14mm;color:#111}h1{font-size:15pt;margin:0 0 4px}h2{font-size:12pt;margin:16px 0 4px;border-bottom:2px solid #1f8a5e;color:#1f8a5e}" +
       "table{border-collapse:collapse;width:100%;margin:4px 0 8px}td,th{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:9.5pt;color:#555}" +
       ".i{break-inside:avoid;margin:6px 0 10px}.r{text-align:right}.p{color:#555;font-size:9.5pt}.no{color:#c0392b;font-weight:bold}.ok{color:#178052}" +
+      ".foglio table tr{break-inside:avoid}.foglio>tbody>tr>td{border:0;padding:0}.foglio>tfoot>tr>td{border:0;padding:10px 0 0;text-align:center;color:#555;font-size:9pt}" +
       "@media print{.np{display:none}}</style></head><body><p class='np'><button onclick='print()'>Stampa / salva PDF</button></p>" + html + "</body></html>");
     w.document.close();
   }

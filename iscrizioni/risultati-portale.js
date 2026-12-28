@@ -294,6 +294,7 @@
         P.el("button", { class: "sec", text: "Risultati di tutte le gare (CSV)", onclick: csvRisultati }),
         P.el("button", { class: "sec", text: "risultati.json per il sito", onclick: function () { config().then(function () { P.scarica("risultati.json", JSON.stringify(perSito(), null, 1), "application/json"); }); } })])]);
   }
+  var FIRMA = "A cura di Patrizio Andreoli - Canottieri Lago d'Orta";
   function stampa(g) {
     var lista = R.risultati[g] || [], otto = g === "8";
     var h = "<h1>" + P.esc(D().impostazioni.titolo) + " – " + P.esc(GARE[g]) + "</h1><p class='p'>Classifica " + (R.definitivi.indexOf(g) >= 0 ? "definitiva" : "provvisoria") + " al " + new Date().toLocaleString("it-IT") + "</p>" +
@@ -304,7 +305,7 @@
         (otto || g === "pr3" ? "<div class='p'>" + P.esc((x.atleti || []).join(", ")) + "</div>" : "") + "</td><td>" + P.esc(x.societa) + "</td><td>" + P.esc(catSesso(x)) + "</td><td class='r'>" +
         (x.stato || (x.tempo_ms != null ? fmt(x.tempo_ms, !otto) + (x.penalita_s ? " <span class='p'>(+" + x.penalita_s + " s)</span>" : "") : "")) + "</td></tr>";
     });
-    P.pagina("Classifica " + GARE[g], h + "</table>");
+    P.pagina("Classifica " + GARE[g], h + "</table>", FIRMA);
   }
   function csvRisultati() {
     var r = [["gara", "pos_assoluta", "pos_categoria", "pettorale", "nome", "atleti", "societa", "categoria", "sesso", "tempo", "tempo_ms", "penalita_s", "stato", "fonte"]];
@@ -414,7 +415,7 @@
     if (nonDef.length) c.appendChild(P.el("div", { class: "msg att", text: "Classifiche non ancora segnate come definitive: " + nonDef.map(function (g) { return GARE[g]; }).join(", ") + ". I nomi possono ancora cambiare." }));
     var box = P.el("div", { class: "trofei" }); box.innerHTML = htmlTrofei(T).replace(/<h1>.*?<\/p>/, "");
     c.appendChild(box);
-    c.appendChild(P.el("div", { class: "azioni" }, [P.el("button", { text: "Stampa per la premiazione", onclick: function () { P.pagina("Premiazione trofei " + T.anno, htmlTrofei(T)); } }),
+    c.appendChild(P.el("div", { class: "azioni" }, [P.el("button", { text: "Stampa per la premiazione", onclick: function () { P.pagina("Premiazione trofei " + T.anno, htmlTrofei(T), FIRMA); } }),
       P.el("button", { class: "sec", text: "trofei.json per il sito", onclick: function () { P.scarica("trofei.json", JSON.stringify(T, null, 1), "application/json"); } })]));
     corpo.appendChild(c);
   }
